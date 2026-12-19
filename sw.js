@@ -1,8 +1,8 @@
 // Scrabble KG · © 2026 KANGA KOUMOU Gloire Fridney (Congo). Tous droits réservés.
 // Reproduction interdite sans autorisation de l'auteur. Voir LICENSE.
 // Garde l'appli en mémoire sur le téléphone pour qu'elle s'ouvre sans connexion.
-const C='scrabble-v5';
-const BASE=['./','./index.html','./icon.png'];
+const C='scrabble-v6';
+const BASE=['./','./index.html','./icon.png','./mots-5-lettres.txt'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

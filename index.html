@@ -116,6 +116,10 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <label class="drop" for="pick">Choisir des images ou des PDF</label>
 <input type="file" id="pick" accept="image/*,application/pdf,.pdf" multiple>
 <div id="ocrmsg"></div>
+<h2>Listes prêtes</h2>
+<p>Des listes vérifiées, à ajouter d'un geste. Les mots déjà dans ta liste sont gardés tels quels.</p>
+<div class="row"><button class="sec" id="b-l5" data-f="mots-5-lettres.txt">Mots de 5 lettres · 8 059 mots</button></div>
+<div id="lmsg" style="margin-top:8px;color:var(--tile);font-weight:600"></div>
 <h2>Mots à ajouter</h2>
 <p>Un mot par ligne, ou séparés par des espaces.</p>
 <textarea id="txt" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="RATE TARE TERRA"></textarea>
@@ -286,8 +290,8 @@ function del(w){delete W[w];saveLocal()}
 
 function addWords(list){
   let n=0;const now=Date.now();
-  for(const raw of list){const w=norm(raw);if(w.length<2||w.length>15||W[w])continue;W[w]={w,box:1,due:now,ok:0,ko:0,add:now};put(w);n++}
-  refresh();return n;
+  for(const raw of list){const w=norm(raw);if(w.length<2||w.length>15||W[w])continue;W[w]={w,box:1,due:now,ok:0,ko:0,add:now};n++}
+  if(n)saveLocal();refresh();return n;
 }
 
 // ---- révision ----
@@ -368,7 +372,13 @@ const addScript=src=>new Promise((ok,ko)=>{const sc=document.createElement('scri
 function loadTess(){return tess||(tess=addScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js').then(()=>window.Tesseract,e=>{tess=null;throw e}))}
 function loadPdf(){return pdfjs||(pdfjs=addScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(()=>{const p=window.pdfjsLib;p.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return p},e=>{pdfjs=null;throw e}))}
 // Garde les mots en MAJUSCULES (comme dans l'ODS) ; s'il n'y en a presque pas, garde tous les mots
+// Lignes avec des minuscules (titres, pieds de page « Fait par … Page 2 ») ignorées : on garde les lignes en MAJUSCULES
+function pickLines(lines){
+  const up=[];for(const l of lines){if(/[a-zà-ÿ]/.test(l))continue;l.split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).forEach(t=>{const w=norm(t);if(w.length>1&&w.length<16)up.push(w)})}
+  return up;
+}
 function pick(text){
+  const byLine=pickLines((text||'').split(/\n/));if(byLine.length>=3)return byLine;
   const toks=(text||'').split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).filter(t=>t.length>1);
   const up=toks.filter(t=>t===t.toUpperCase()&&/[A-Z]/.test(norm(t)));
   return (up.length>=3?up:toks).map(norm).filter(w=>w.length>1&&w.length<16);
@@ -399,7 +409,7 @@ $('pick').addEventListener('change',async e=>{
           const page=await doc.getPage(p);
           const tc=await page.getTextContent();
           const text=tc.items.map(t=>t.str).join(' ');
-          if(text.replace(/\s/g,'').length>20){found.push(...pick(text));continue}
+          if(text.replace(/\s/g,'').length>20){const l=pickLines(tc.items.map(t=>t.str));found.push(...(l.length?l:pick(text)));continue}
           // PDF scanné : on lit la page comme une image
           const vp=page.getViewport({scale:2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
           await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
@@ -426,8 +436,8 @@ function renderList(){
   const c=[1,2,3,4,5].map(b=>v.filter(x=>x.box===b).length);
   $('boxes').innerHTML=c.map((n,i)=>`<div><b>${n}</b>${LV[i]}</div>`).join('');
   const q=norm($('q').value);
-  const rows=v.filter(x=>!q||x.w.includes(q)).sort((a,b)=>a.w.localeCompare(b.w));
-  $('words').innerHTML=rows.length?rows.map(x=>`<li><span class="w">${esc(x.w)}</span><span class="m">${x.ok} ✓ · ${x.ko} ✗</span><span class="acts"><button data-ed="${esc(x.w)}" aria-label="Modifier ${esc(x.w)}">Modifier</button><button data-del="${esc(x.w)}" aria-label="Supprimer ${esc(x.w)}">Suppr.</button></span></li>`).join(''):'<li class="m">Aucun mot.</li>';
+  const all=v.filter(x=>!q||x.w.includes(q)).sort((a,b)=>a.w.localeCompare(b.w));const rows=all.slice(0,200);
+  $('words').innerHTML=rows.length?rows.map(x=>`<li><span class="w">${esc(x.w)}</span><span class="m">${x.ok} ✓ · ${x.ko} ✗</span><span class="acts"><button data-ed="${esc(x.w)}" aria-label="Modifier ${esc(x.w)}">Modifier</button><button data-del="${esc(x.w)}" aria-label="Supprimer ${esc(x.w)}">Suppr.</button></span></li>`).join('')+(all.length>200?`<li class="m">${all.length-200} autres mots : tape dans la recherche pour les trouver.</li>`:''):'<li class="m">Aucun mot.</li>';
 }
 $('q').addEventListener('input',renderList);
 $('b-copy').addEventListener('click',async()=>{const t=Object.keys(W).sort().join('\n');try{await navigator.clipboard.writeText(t);$('copymsg').textContent='Liste copiée ('+Object.keys(W).length+' mots).'}catch(x){$('copymsg').textContent='Copie impossible ici.'}});
@@ -585,6 +595,13 @@ $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)s
 $('b-cat').addEventListener('click',()=>{const c=norm($('catin').value);if(!c)return;if(!CATS.includes(c))CATS.push(c);$('catin').value='';saveCats();setCat(c)});
 $('catlist').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.x;if(c===undefined)return;CATS=CATS.filter(x=>x!==c);if(cat===c)cat='';saveCats();queue=[];cur=null;renderCats();next()});
 
+$('b-l5').addEventListener('click',async e=>{
+  const b=e.currentTarget,m=$('lmsg');b.disabled=true;m.textContent='Chargement de la liste…';
+  try{const r=await fetch(b.dataset.f);if(!r.ok)throw 0;const list=(await r.text()).split(/\s+/).filter(Boolean);
+    const n=addWords(list);m.textContent=n?n.toLocaleString('fr-FR')+' mots ajoutés, '+(list.length-n).toLocaleString('fr-FR')+' déjà dans ta liste.':'Tous ces mots sont déjà dans ta liste.';}
+  catch(x){m.textContent='Pas de connexion : réessaie avec du réseau.'}
+  b.disabled=false;
+});
 function stat(){
   const v=Object.values(W);let p={due:0,today:0,target:0,done:0};try{p=plan()}catch(e){}
   const n=v.length;
