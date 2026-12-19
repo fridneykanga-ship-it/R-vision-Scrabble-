@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Révision Scrabble</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scrabble">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f4d3c">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="description" content="Application de révision de mots de Scrabble en anagrammes. On ajoute des mots depuis des captures d'écran ou en les tapant, puis l'appli montre les lettres mélangées sur des jetons et on doit retrouver le mot. Les mots ratés reviennent plus souvent, comme des cartes de révision.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f4d3c,#0a2e25);--ink:#f6f1e4;--soft:light-dark(#b9d6c9,#9cbcae);--tile:#f3dfb0;--tileink:#2a1d0c;--red:#e0503f;--card:light-dark(#145c48,#0f3d31);--line:light-dark(#2a7a62,#1f5a49)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100dvh}
+button,input,textarea{font:inherit}
+button{min-height:48px;border-radius:12px;border:0;padding:0 18px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--tile);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 6px;max-width:720px;margin:auto}
+h1{font-size:22px;margin:0;font-weight:800}
+#stat{font-size:14px;color:var(--soft)}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 16px;max-width:720px;margin:auto}
+nav button{white-space:nowrap;padding:0 8px;font-size:15px;background:transparent;color:var(--soft);border:2px solid var(--line)}
+nav button[aria-selected=true]{background:var(--tile);color:var(--tileink);border-color:var(--tile)}
+main{max-width:720px;margin:auto;padding:8px 16px 40px}
+section[hidden]{display:none}
+</style>
+<header><h1>Révision Scrabble</h1><span id="stat"></span></header>
+<nav role="tablist">
+<button id="t-rev" role="tab" aria-selected="true">Réviser</button>
+<button id="t-add" role="tab" aria-selected="false">Ajouter</button>
+<button id="t-list" role="tab" aria-selected="false">Mes mots</button>
+</nav>
+<main>
+
+<style>
+#rack{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:28px 0 10px;min-height:76px}
+.tl{width:clamp(38px,11vw,58px);height:clamp(38px,11vw,58px);background:var(--tile);color:var(--tileink);border-radius:8px;display:grid;place-items:center;font:700 clamp(22px,6.5vw,32px) 'Roboto Slab',serif;position:relative;box-shadow:0 4px 0 #b89a5c;transition:transform .2s}
+.tl small{position:absolute;right:4px;bottom:1px;font:600 10px Archivo,sans-serif}
+#hint{text-align:center;color:var(--soft);font-size:14px;margin:0 0 18px}
+#ans{width:100%;font-size:24px;text-align:center;letter-spacing:4px;text-transform:uppercase;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row button{flex:1 1 120px}
+.pri{background:var(--tile);color:var(--tileink)}
+.sec{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+#fb{margin-top:18px;padding:14px 16px;border-radius:12px;display:none}
+#fb.ok{display:block;background:#1f7a55}#fb.ko{display:block;background:var(--red)}
+#fb b{font-size:22px;letter-spacing:2px}
+.empty{text-align:center;padding:40px 10px;color:var(--soft)}
+.empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+</style>
+<section id="v-rev">
+<div id="quiz">
+<div id="rack"></div>
+<p id="hint"></p>
+<form id="qf"><input id="ans" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Ta réponse" aria-label="Ta réponse"></form>
+<div class="row"><button class="pri" id="b-ok">Valider</button><button class="sec" id="b-mix">Mélanger</button><button class="sec" id="b-show">Je sèche</button></div>
+<div id="fb"></div>
+<div class="row" id="nextrow" hidden><button class="pri" id="b-next">Mot suivant</button></div>
+</div>
+<div id="none" class="empty" hidden></div>
+</section>
+
+<style>
+#v-add h2,#v-list h2{font-size:20px;margin:18px 0 6px}
+#v-add p{color:var(--soft);margin:0 0 12px;font-size:15px}
+.drop{display:flex;align-items:center;justify-content:center;min-height:96px;border:2px dashed var(--tile);border-radius:14px;color:var(--tile);font-weight:600;cursor:pointer;text-align:center;padding:12px}
+#pick{position:absolute;opacity:0;width:1px;height:1px}
+#ocrmsg{font-size:14px;color:var(--soft);min-height:20px;margin:8px 0}
+#txt{width:100%;min-height:140px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;text-transform:uppercase}
+#addmsg{margin-top:10px;font-weight:600;color:var(--tile)}
+</style>
+<section id="v-add" hidden>
+<h2>Depuis des captures</h2>
+<p>Choisis une ou plusieurs captures de l'ODS dans Photos. L'appli relève les mots écrits en majuscules. Vérifie-les avant d'ajouter : la lecture peut se tromper sur une lettre.</p>
+<label class="drop" for="pick">Choisir des captures</label>
+<input type="file" id="pick" accept="image/*" multiple>
+<div id="ocrmsg"></div>
+<h2>Mots à ajouter</h2>
+<p>Un mot par ligne, ou séparés par des espaces.</p>
+<textarea id="txt" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="RATE TARE TERRA"></textarea>
+<div class="row"><button class="pri" id="b-add">Ajouter à ma liste</button></div>
+<div id="addmsg"></div>
+</section>
+
+<style>
+#q{width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;text-transform:uppercase}
+#boxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0}
+#boxes div{background:var(--card);border-radius:8px;padding:6px;text-align:center;font-size:12px;color:var(--soft)}
+#boxes b{display:block;font-size:20px;color:var(--ink)}
+#words{list-style:none;padding:0;margin:8px 0}
+#words li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+#words .w{flex:1;font:700 18px 'Roboto Slab',serif;letter-spacing:1px}
+#words .m{font-size:13px;color:var(--soft)}
+#words button{min-height:44px;background:transparent;color:var(--soft);border:1px solid var(--line);padding:0 12px}
+</style>
+<section id="v-list" hidden>
+<h2>Mes mots</h2>
+<div id="boxes"></div>
+<input id="q" placeholder="Chercher un mot" aria-label="Chercher un mot" autocapitalize="characters" autocorrect="off">
+<ul id="words"></ul>
+<h2>Sauvegarde</h2>
+<p class="m" style="color:var(--soft);font-size:15px;margin:0 0 8px">Ta liste reste sur ce téléphone. Pour la garder ailleurs, copie-la et colle-la dans tes Notes. Pour la remettre, colle-la dans « Ajouter ».</p>
+<div class="row"><button class="sec" id="b-copy">Copier ma liste</button></div>
+<div id="copymsg" style="margin-top:8px;color:var(--tile);font-weight:600"></div>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const DAY=864e5, GAP=[0,0,1,3,7,15]; // jours avant de revoir, selon la boîte 1..5
+const PTS={A:1,E:1,I:1,L:1,N:1,O:1,R:1,S:1,T:1,U:1,D:2,G:2,M:2,B:3,C:3,P:3,F:4,H:4,V:4,J:8,Q:8,K:10,W:10,X:10,Y:10,Z:10};
+let W={}, queue=[], cur=null, answered=false, view='rev';
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+const key=w=>[...w].sort().join('');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// ---- stockage : local + base de données de l'appli (synchro entre appareils) ----
+function saveLocal(){try{localStorage.setItem('scrab-words',JSON.stringify(W))}catch(e){}}
+function loadLocal(){try{W=JSON.parse(localStorage.getItem('scrab-words')||'{}')||{}}catch(e){W={}}}
+function put(w){saveLocal()}
+function del(w){delete W[w];saveLocal()}
+
+function addWords(list){
+  let n=0;const now=Date.now();
+  for(const raw of list){const w=norm(raw);if(w.length<2||w.length>15||W[w])continue;W[w]={w,box:1,due:now,ok:0,ko:0,add:now};put(w);n++}
+  refresh();return n;
+}
+
+// ---- révision ----
+function shuffle(w){let a=[...w];for(let t=0;t<12;t++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.join('')!==w||new Set(a).size<2)break}return a}
+function buildQueue(){
+  const now=Date.now();
+  queue=Object.values(W).filter(x=>x.due<=now).sort((a,b)=>a.box-b.box||a.due-b.due).map(x=>x.w).slice(0,25);
+}
+function drawRack(){
+  $('rack').innerHTML=shuffle(cur).map(c=>`<div class="tl">${c}<small>${PTS[c]||''}</small></div>`).join('');
+}
+function next(){
+  answered=false;$('fb').className='';$('fb').innerHTML='';$('nextrow').hidden=true;$('ans').value='';
+  if(!queue.length)buildQueue();
+  const has=Object.keys(W).length;
+  if(!queue.length){
+    cur=null;$('quiz').hidden=true;$('none').hidden=false;
+    $('none').innerHTML=has?'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.':'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.';
+    return;
+  }
+  $('quiz').hidden=false;$('none').hidden=true;
+  cur=queue.shift();drawRack();
+  const n=anag(cur).length;
+  $('hint').textContent=cur.length+' lettres'+(n>1?' · '+n+' mots possibles dans ta liste':'');
+  if(view==='rev')$('ans').focus({preventScroll:true});
+}
+const anag=w=>{const k=key(w);return Object.keys(W).filter(x=>x.length===w.length&&key(x)===k).sort()};
+function grade(good){
+  const x=W[cur];if(!x)return;answered=true;
+  if(good){x.ok++;x.box=Math.min(5,x.box+1);x.due=Date.now()+GAP[x.box]*DAY}
+  else{x.ko++;x.box=1;x.due=Date.now();queue.splice(Math.min(3,queue.length),0,cur)}
+  put(cur);
+  const all=anag(cur);
+  $('fb').className=good?'ok':'ko';
+  $('fb').innerHTML=(good?'Bravo ! ':'C\'était : ')+'<b>'+all.map(esc).join(' · ')+'</b>'+(all.length>1?'<div>Toutes les anagrammes de ta liste.</div>':'');
+  $('nextrow').hidden=false;$('b-next').focus({preventScroll:true});
+  stat();
+}
+function check(){
+  if(!cur)return;if(answered){next();return}
+  const a=norm($('ans').value);if(!a)return;
+  const good=a.length===cur.length&&key(a)===key(cur)&&!!W[a];
+  if(!good&&key(a)===key(cur)&&a.length===cur.length){$('hint').textContent='« '+a+' » n\'est pas dans ta liste. Essaie encore.';return}
+  grade(good);
+}
+$('qf').addEventListener('submit',e=>{e.preventDefault();check()});
+$('b-ok').addEventListener('click',check);
+$('b-mix').addEventListener('click',()=>cur&&!answered&&drawRack());
+$('b-show').addEventListener('click',()=>cur&&!answered&&grade(false));
+$('b-next').addEventListener('click',next);
+
+// ---- ajout ----
+$('b-add').addEventListener('click',()=>{
+  const list=$('txt').value.split(/[\s,;]+/).filter(Boolean);
+  const n=addWords(list);
+  $('addmsg').textContent=n?n+' mot'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+'.':'Aucun nouveau mot (déjà dans ta liste ou vide).';
+  if(n){$('txt').value='';$('txt').dispatchEvent(new Event('input',{bubbles:true}))}
+});
+async function shrink(file){
+  const img=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+}
+let tess=null;
+function loadTess(){return tess||(tess=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>{tess=null;ko()};document.head.appendChild(sc)}))}
+$('pick').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  const msg=$('ocrmsg');msg.textContent='Préparation de la lecture… (la première fois, ça peut prendre une minute)';
+  let T;try{T=await loadTess()}catch(x){msg.textContent='Pas de connexion pour lire les captures. Tape les mots dans la case.';return}
+  const found=[];
+  let worker;try{worker=await T.createWorker('fra',1,{logger:m=>{if(m.status==='recognizing text')msg.textContent='Lecture… '+Math.round(m.progress*100)+' %'}})}catch(x){msg.textContent='La lecture n\'a pas pu démarrer. Tape les mots dans la case.';return}
+  for(let i=0;i<files.length;i++){
+    msg.textContent='Lecture de la capture '+(i+1)+' sur '+files.length+'…';
+    try{
+      const blob=await shrink(files[i]);
+      const r=await worker.recognize(blob);
+      // Dans l'ODS, les mots du jeu sont écrits en MAJUSCULES : on garde ceux-là
+      (r.data.text||'').split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).forEach(t=>{if(t.length>1&&t===t.toUpperCase()&&/[A-Z]/.test(norm(t))){const w=norm(t);if(w.length>1&&w.length<16)found.push(w)}});
+    }catch(x){}
+  }
+  try{await worker.terminate()}catch(x){}
+  const uniq=[...new Set(found)];
+  const fresh=uniq.filter(w=>!W[w]);
+  msg.textContent=uniq.length?uniq.length+' mot'+(uniq.length>1?'s':'')+' lu'+(uniq.length>1?'s':'')+(fresh.length<uniq.length?', dont '+(uniq.length-fresh.length)+' déjà dans ta liste':'')+'. Vérifie, corrige ou efface les erreurs, puis touche « Ajouter ».':'Aucun mot en majuscules trouvé sur ces captures.';
+  if(fresh.length){const t=$('txt');t.value=(t.value.trim()?t.value.trim()+'\n':'')+fresh.join('\n')}
+});
+
+// ---- liste ----
+function renderList(){
+  const v=Object.values(W);
+  const c=[1,2,3,4,5].map(b=>v.filter(x=>x.box===b).length);
+  $('boxes').innerHTML=c.map((n,i)=>`<div><b>${n}</b>${i===0?'À revoir':i===4?'Maîtrisés':'Niveau '+(i+1)}</div>`).join('');
+  const q=norm($('q').value);
+  const rows=v.filter(x=>!q||x.w.includes(q)).sort((a,b)=>a.w.localeCompare(b.w));
+  $('words').innerHTML=rows.length?rows.map(x=>`<li><span class="w">${esc(x.w)}</span><span class="m">${x.ok} ✓ · ${x.ko} ✗</span><button data-del="${esc(x.w)}" aria-label="Supprimer ${esc(x.w)}">Suppr.</button></li>`).join(''):'<li class="m">Aucun mot.</li>';
+}
+$('q').addEventListener('input',renderList);
+$('b-copy').addEventListener('click',async()=>{const t=Object.keys(W).sort().join('\n');try{await navigator.clipboard.writeText(t);$('copymsg').textContent='Liste copiée ('+Object.keys(W).length+' mots).'}catch(x){$('copymsg').textContent='Copie impossible ici.'}});
+$('words').addEventListener('click',e=>{const w=e.target.dataset?.del;if(!w)return;
+  if(e.target.dataset.sure){del(w);refresh()}else{e.target.dataset.sure=1;e.target.textContent='Sûr ?'}});
+
+function stat(){
+  const v=Object.values(W),now=Date.now();
+  $('stat').textContent=v.length?v.filter(x=>x.due<=now).length+' à réviser · '+v.length+' mots':'';
+}
+function refresh(){stat();if(view==='list')renderList();if(view==='rev'&&!cur)next()}
+
+function show(t){
+  view=t;for(const n of['rev','add','list']){$('v-'+n).hidden=n!==t;$('t-'+n).setAttribute('aria-selected',n===t)}
+  if(t==='list')renderList();
+  if(t==='rev'){if(!cur||answered){queue=[];next()}}
+}
+for(const n of['rev','add','list'])$('t-'+n).addEventListener('click',()=>show(n));
+
+loadLocal();stat();next();
+}
+</script>
+
+</body>
+</html>
