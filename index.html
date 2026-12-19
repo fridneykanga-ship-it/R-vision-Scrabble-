@@ -78,6 +78,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #lens button small{opacity:.7;margin-left:3px;font-size:12px}
 #cats{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scroll-snap-type:x proximity}
 #cats button{flex:none;min-height:44px;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 14px;scroll-snap-align:start}
+#cats button.pr{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
 #cats button.on{background:var(--tile);color:var(--tileink);border-color:var(--tile)}
 #cats button small{color:inherit;opacity:.7;font-weight:600;margin-left:4px}
 #catman{margin:4px 0 0;font-size:15px}
@@ -297,7 +298,7 @@ function saveLocal(){
   try{
     const out=[];for(const w in W){const x=W[w];
       if(!x.s&&x.box===1&&!x.ok&&!x.ko)out.push(w);
-      else out.push([w,x.box,t36(x.due),x.ok||0,x.ko||0,t36(x.s),t36(x.m)].join(','));}
+      else out.push([w,x.box,t36(x.due),x.ok||0,x.ko||0,t36(x.s),t36(x.m),t36(x.l)].join(','));}
     localStorage.setItem('scrab-w2',out.join('\n'));localStorage.removeItem('scrab-words');saveErr=false;
   }catch(e){saveErr=true;const m=$('stat');if(m)m.textContent='Mémoire du téléphone pleine : la dernière modification n\'a pas pu être enregistrée.'}
 }
@@ -306,7 +307,7 @@ function loadLocal(){
   try{
     const raw=localStorage.getItem('scrab-w2');
     if(raw!==null){let i=0;for(const l of raw.split('\n')){if(!l)continue;const p=l.split(',');const w=p[0];i++;
-      W[w]=p.length<2?{w,box:1,due:0,ok:0,ko:0,add:i}:{w,box:+p[1]||1,due:f36(p[2]),ok:+p[3]||0,ko:+p[4]||0,add:i,s:f36(p[5])||undefined,m:f36(p[6])||undefined};}
+      W[w]=p.length<2?{w,box:1,due:0,ok:0,ko:0,add:i}:{w,box:+p[1]||1,due:f36(p[2]),ok:+p[3]||0,ko:+p[4]||0,add:i,s:f36(p[5])||undefined,m:f36(p[6])||undefined,l:f36(p[7])||undefined};}
       return;}
     W=JSON.parse(localStorage.getItem('scrab-words')||'{}')||{};
     if(Object.keys(W).length)saveLocal();
@@ -325,6 +326,12 @@ function addWords(list){
 function shuffle(w){let a=[...w];for(let t=0;t<12;t++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.join('')!==w||new Set(a).size<2)break}return a}
 function buildQueue(){
   const now=Date.now(),v=Object.values(W);
+  if(PR[cat]){
+    // Mode « rejouer » : mots déjà étudiés, mélangés, sans toucher aux niveaux
+    const c=v.filter(x=>PR[cat].f(x)&&lenOk(x.w));
+    for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}
+    queue=c.map(x=>x.w).slice(0,30);return;
+  }
   if(cat){
     // Mode catégorie : tous les mots qui finissent par la terminaison, ceux à revoir d'abord
     const c=v.filter(x=>x.w.endsWith(cat)&&x.w.length>cat.length&&lenOk(x.w)).map(x=>({x,r:Math.random()}));
@@ -350,6 +357,7 @@ function next(){
   if(!queue.length){
     cur=null;$('quiz').hidden=true;$('none').hidden=false;
     if(LENS.size&&!cat){$('none').innerHTML='<strong>Rien à faire en '+lensTxt()+' aujourd\'hui</strong>Choisis une autre longueur, ou « Toutes » pour ta révision complète.';return}
+    if(PR[cat]){$('none').innerHTML='<strong>Rien à rejouer ici'+(LENS.size?' en '+lensTxt():'')+'</strong>'+PR[cat].empty;return}
     if(cat){$('none').innerHTML='<strong>Aucun mot en -'+esc(cat)+(LENS.size?' de '+lensTxt():'')+'</strong>Ajoute des mots qui finissent par '+esc(cat)+' dans « Ajouter », ils arriveront ici tout seuls.';return}
     $('none').innerHTML=has&&Object.values(W).some(x=>!x.s)?'<strong>Séance du jour terminée</strong>Tu as fait tes révisions et tes nouveaux mots du jour. D\'autres mots t\'attendent demain.':has?'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.':'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.';
     return;
@@ -357,23 +365,26 @@ function next(){
   $('quiz').hidden=false;$('none').hidden=true;
   cur=queue.shift();drawRack();
   const n=anag(cur).length;
-  $('hint').textContent=(cat?'Mot en -'+cat+' · ':'')+cur.length+' lettres'+(n>1?' · '+n+' mots possibles dans ta liste':'');
+  $('hint').textContent=(PR[cat]?'Entraînement libre · ':cat?'Mot en -'+cat+' · ':'')+cur.length+' lettres'+(n>1?' · '+n+' mots possibles dans ta liste':'');
   if(view==='rev')$('ans').focus({preventScroll:true});
 }
 const anag=w=>{const k=key(w);return Object.keys(W).filter(x=>x.length===w.length&&key(x)===k).sort()};
 function grade(good){
   const x=W[cur];if(!x)return;answered=true;
   const now=Date.now();if(!x.s)x.s=now;logDay();
-  const wasDue=x.due<=now;
+  const wasDue=x.due<=now;x.l=now;
+  if(PR[cat]){if(good)x.ok++;else{x.ko++;queue.splice(Math.min(3,queue.length),0,cur)}}
+  else{
   // En catégorie, un mot trouvé avant sa date de révision ne monte pas de niveau (sinon il serait validé trop vite)
   if(good){x.ok++;if(!cat||wasDue){x.box=Math.min(5,x.box+1);x.due=now+GAP[x.box]*DAY;if(x.box>=4&&!x.m)x.m=now}}
   else{x.ko++;x.box=1;x.due=Date.now();queue.splice(Math.min(3,queue.length),0,cur)}
+  }
   put(cur);
   const all=anag(cur);
   $('fb').className=good?'ok':'ko';
   $('fb').innerHTML=(good?'Bravo ! ':'C\'était : ')+'<b>'+all.map(esc).join(' · ')+'</b>'+(all.length>1?'<div>Toutes les anagrammes de ta liste.</div>':'')+'<div style="margin-top:6px;font-size:14px;opacity:.85">Un mot mal écrit ? Corrige-le dans l\'onglet « Mots ».</div>';
   $('nextrow').hidden=false;$('b-next').focus({preventScroll:true});
-  stat();
+  stat();renderCats();
 }
 function check(){
   if(!cur)return;if(answered){next();return}
@@ -614,17 +625,26 @@ $('lens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   try{localStorage.setItem('scrab-len',JSON.stringify([...LENS]))}catch(x){}
   queue=[];cur=null;renderLens();renderCats();next()});
 
+// ---- rejouer : entraînement libre sur des mots déjà étudiés (les niveaux ne bougent pas) ----
+const today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+const PR={
+  ':today':{n:'Rejouer aujourd\'hui',f:x=>(x.l||0)>=today0()||(x.s||0)>=today0(),empty:'Tu n\'as pas encore révisé de mots aujourd\'hui.',info:'Les mots que tu as révisés aujourd\'hui'},
+  ':err':{n:'Mes erreurs',f:x=>x.ko>0,empty:'Tu n\'as encore raté aucun mot. Bravo !',info:'Les mots que tu as déjà ratés au moins une fois'},
+  ':seen':{n:'Déjà étudiés',f:x=>!!x.s,empty:'Tu n\'as encore étudié aucun mot.',info:'Tous les mots que tu as déjà étudiés'}
+};
+const prCount=k=>Object.values(W).filter(x=>PR[k].f(x)&&lenOk(x.w)).length;
+
 // ---- catégories par terminaison ----
 let cat='',CATS=['IN','INE','ATE','ARE','IRE','IR'];
 try{const c=JSON.parse(localStorage.getItem('scrab-cats')||'null');if(Array.isArray(c))CATS=c;cat=localStorage.getItem('scrab-cat')||''}catch(e){}
-if(cat&&!CATS.includes(cat))cat='';
+if(cat&&!CATS.includes(cat)&&!PR[cat])cat='';
 const saveCats=()=>{try{localStorage.setItem('scrab-cats',JSON.stringify(CATS));localStorage.setItem('scrab-cat',cat)}catch(e){}};
 const inCat=c=>Object.keys(W).filter(w=>w.endsWith(c)&&w.length>c.length).length;
 function renderCats(){
-  $('cats').innerHTML=`<button data-c="" class="${cat?'':'on'}">Général</button>`+CATS.map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">-${esc(c)}<small>${inCat(c)}</small></button>`).join('');
+  $('cats').innerHTML=`<button data-c="" class="${cat?'':'on'}">Général</button>`+Object.keys(PR).map(k=>`<button data-c="${k}" class="pr ${k===cat?'on':''}">${PR[k].n}<small>${prCount(k).toLocaleString('fr-FR')}</small></button>`).join('')+CATS.map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">-${esc(c)}<small>${inCat(c)}</small></button>`).join('');
   $('catlist').innerHTML=CATS.map(c=>`<button data-x="${esc(c)}" aria-label="Supprimer la catégorie ${esc(c)}">-${esc(c)} ✕</button>`).join('');
   const lt=LENS.size?' de '+lensTxt():'';
-  $('catinfo').textContent=cat?'Entraînement sur les mots en -'+cat+lt+'. Ta révision générale ne change pas.':(LENS.size?'Révision du jour, seulement les mots'+lt+'. Touche plusieurs longueurs pour les mélanger.':'Révision du jour : tous tes mots. Touche une ou plusieurs longueurs pour choisir.');
+  $('catinfo').textContent=PR[cat]?PR[cat].info+lt+', mélangés. Entraînement libre : tes niveaux ne changent pas.':cat?'Entraînement sur les mots en -'+cat+lt+'. Ta révision générale ne change pas.':(LENS.size?'Révision du jour, seulement les mots'+lt+'. Touche plusieurs longueurs pour les mélanger.':'Révision du jour : tous tes mots. Touche une ou plusieurs longueurs pour choisir.');
 }
 function setCat(c){cat=c;saveCats();queue=[];cur=null;renderCats();next()}
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)});
