@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 6px;max-width:720px;margin:auto}
 h1{font-size:22px;margin:0;font-weight:800;white-space:nowrap}
 #stat{font-size:13px;color:var(--soft);text-align:end}
-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px 16px;max-width:720px;margin:auto}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px 16px;max-width:720px;margin:auto}
 nav button{white-space:nowrap;padding:0 4px;font-size:14px;background:transparent;color:var(--soft);border:2px solid var(--line)}
 nav button[aria-selected=true]{background:var(--tile);color:var(--tileink);border-color:var(--tile)}
 main{max-width:720px;margin:auto;padding:8px 16px 40px}
@@ -47,6 +47,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <header><div class="brand"><span class="logo">S<small>1</small></span><div><h1>Scrabble KG</h1><div id="stat">Chargement…</div></div></div></header>
 <nav role="tablist">
 <button id="t-rev" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7v7H4zM13 6h7v7h-7zM8.5 15v3h7v-3"/></svg><span>Réviser</span></button>
+<button id="t-verb" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h11v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 2h11v-4M9 8h5M9 11h3"/></svg><span>Verbes</span></button>
 <button id="t-add" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span></button>
 <button id="t-goal" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span>Objectif</span></button>
 <button id="t-list" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Mots</span></button>
@@ -113,6 +114,12 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #catlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #catlist button{min-height:44px;background:transparent;color:var(--soft);border:1px solid var(--line);padding:0 12px}
 #catinfo{font-size:14px;color:var(--soft);margin:2px 0 0}
+#start{text-align:center;margin:22px 0 8px;background:var(--card);border-radius:16px;padding:18px 16px}
+#start .stt{font:800 20px Archivo,sans-serif;margin-bottom:4px}
+#startinfo{color:var(--soft);font-size:15px;margin:0 0 4px}#startinfo b{color:var(--ink)}
+#startmsg{color:var(--tile);font-weight:600;font-size:14px;margin:10px 0 0}#startmsg:empty{display:none}
+#sesbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;font-size:14px;color:var(--soft)}
+#sesbar button{min-height:40px;padding:0 14px;font-size:14px;background:var(--card);color:#ffb7ab}
 </style>
 <div id="modes" role="tablist" aria-label="Mode d'entraînement"><button data-m="classic">Classique</button><button data-m="plus1">Rallonge</button><button data-m="all">Anagrammes</button><button data-m="sprint">Sprint</button></div>
 <div id="lens" role="group" aria-label="Longueur des mots"></div>
@@ -125,7 +132,9 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <div id="catlist"></div>
 </details>
 </div>
-<div id="quiz">
+<div id="start" hidden><div class="stt">Prêt quand tu veux</div><p id="startinfo"></p><div class="row"><button class="pri" id="b-go">Commencer la session</button></div><p id="startmsg"></p></div>
+<div id="sesbar" hidden><span id="sesinfo"></span><button id="b-stop">Arrêter la session</button></div>
+<div id="quiz" hidden>
 <div id="rack"></div>
 <p id="hint"></p>
 <div id="timer" hidden><i></i><span></span></div>
@@ -155,6 +164,69 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 </section>
 
 <style>
+#v-verb h2{font-size:20px;margin:18px 0 6px}
+#v-verb p{color:var(--soft);margin:0 0 10px;font-size:15px}
+#vin{flex:1 1 160px;min-height:48px;border:0;border-radius:12px;background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
+.vhead{margin:16px 0 4px}.vname{font:700 28px 'Roboto Slab',serif;letter-spacing:1px}.vmeta{color:var(--soft);font-size:14px}
+.vnote{background:rgba(224,80,63,.18);border-radius:12px;padding:10px 12px;font-size:14px!important;color:var(--ink)!important}
+.vleg{font-size:13px!important;margin:10px 0 4px!important}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.vcard{background:var(--card);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.5}
+.vcard h4{margin:0 0 4px;font-size:12px;color:var(--tile);text-transform:uppercase;letter-spacing:.5px}
+.vcard .pn{color:var(--soft)}.vcard b{font-weight:700}
+b.in{text-decoration:underline 2px var(--tile);text-underline-offset:3px}
+.mood{font-size:16px;margin:16px 0 6px;color:var(--soft);font-weight:600}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.vchips button{min-height:40px;padding:0 12px;background:var(--card);color:var(--ink);font-size:15px}
+.vchips button.more{background:transparent;color:var(--tile)}
+.vmsg,.vmsg2{color:var(--tile);font-weight:600;font-size:14px;margin-top:6px}.vmsg2{color:var(--soft);font-weight:400}
+#vqpool button,#vqk button,#vqt button{flex:1 1 auto;font-size:14px;min-height:42px;padding:0 10px}
+.vq{background:var(--card);border-radius:16px;padding:18px 14px;text-align:center;margin:10px 0}
+.vqv{font:700 26px 'Roboto Slab',serif;letter-spacing:2px}.vqt{color:var(--tile);font-weight:600;margin-top:4px}.vqp{font-size:20px;margin-top:8px}
+#vqa{width:100%;font-size:22px;text-align:center;padding:12px;border:0;border-radius:12px;background:var(--card);color:var(--ink)}
+#vqopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#vqopts button{background:var(--card);color:var(--ink);font:700 17px 'Roboto Slab',serif;min-height:54px}
+#vqopts button.on{background:#1f7a55}
+#vqfb{margin-top:12px;padding:12px 14px;border-radius:14px;display:none}#vqfb.ok{display:block;background:#1f7a55}#vqfb.ko{display:block;background:var(--red)}
+#vqbar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft)}
+#vqbar button{min-height:40px;padding:0 14px;font-size:14px;background:var(--card);color:#ffb7ab}
+</style>
+<section id="v-verb" hidden>
+<h2>Conjuguer un verbe</h2>
+<p>Tape un verbe à l'infinitif : l'appli donne toutes ses formes, à tous les temps. Les accents ne comptent pas, comme au Scrabble.</p>
+<form id="vform" class="row" style="margin-top:0"><input id="vin" list="vdl" placeholder="ex. prendre" aria-label="Verbe à conjuguer" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"><button class="pri">Conjuguer</button></form>
+<datalist id="vdl"></datalist>
+<div id="vres"></div>
+<h2>Quiz de conjugaison</h2>
+<div id="vqsetup">
+<p>Choisis les verbes, les temps et la façon de répondre, puis lance le quiz.</p>
+<div class="chips" id="vqpool"></div>
+<div class="chips" id="vqt"></div>
+<div class="chips" id="vqk"></div>
+<div class="row"><button class="pri" id="b-vqgo">Commencer le quiz</button></div>
+<div id="vqmsg" class="vmsg"></div>
+</div>
+<div id="vqplay" hidden>
+<div id="vqbar"><span id="vqsc"></span><button id="b-vqstop">Arrêter le quiz</button></div>
+<div class="vq" id="vqq"></div>
+<form id="vqf"><input id="vqa" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="Ta réponse" aria-label="Ta réponse"></form>
+<div class="row" id="vqbtns"><button class="pri" id="b-vqok">Valider</button><button class="sec" id="b-vqno">Je sèche</button></div>
+<div id="vqopts" hidden></div>
+<div id="vqfb"></div>
+<div class="row" id="vqnextrow" hidden><button class="pri" id="b-vqnext">Question suivante</button></div>
+</div>
+<h2>Mes verbes</h2>
+<div class="vchips" id="vmine"></div>
+<h2>Verbes de ma liste de mots</h2>
+<p id="vlinfo"></p>
+<div class="vchips" id="vlist"></div>
+<h2>Ajouter des verbes</h2>
+<p>L'appli contient 749 verbes courants, tous valables au Scrabble (ODS). Ajoute leurs infinitifs à ta liste de mots pour les réviser en anagrammes. Pour ajouter toutes les formes d'un verbe (je prends, il prit…), conjugue-le plus haut et touche « Ajouter ses formes ».</p>
+<div class="row"><button class="sec" id="b-vadd"></button></div>
+<div id="vaddmsg" class="vmsg"></div>
+</section>
+
+<style>
 #v-add h2,#v-list h2,#v-goal h2{font-size:20px;margin:18px 0 6px}
 #v-add p{color:var(--soft);margin:0 0 12px;font-size:15px}
 .drop{display:flex;align-items:center;justify-content:center;min-height:96px;border:2px dashed var(--tile);border-radius:14px;color:var(--tile);font-weight:600;cursor:pointer;text-align:center;padding:12px}
@@ -172,6 +244,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <h2>Listes prêtes</h2>
 <p>Des listes vérifiées, à ajouter d'un geste. Les mots déjà dans ta liste sont gardés tels quels.</p>
 <div class="row"><button class="sec" id="b-l5" data-f="mots-5-lettres.txt">Mots de 5 lettres · 8 059 mots</button></div>
+<div class="row"><button class="sec" id="b-lv"></button></div>
 <div id="lmsg" style="margin-top:8px;color:var(--tile);font-weight:600"></div>
 <h2>Mots à ajouter</h2>
 <p>Un mot par ligne, ou séparés par des espaces.</p>
@@ -417,6 +490,7 @@ function drawRack(){
 }
 function next(){
   if(MODE!=='classic')return;
+  if(!ON){showStart();return}
   stopT();hintN=0;
   answered=false;$('fb').className='';$('fb').innerHTML='';$('nextrow').hidden=true;$('ans').value='';
   if(!queue.length)buildQueue();
@@ -471,7 +545,7 @@ $('b-next').addEventListener('click',next);
 function addExtra(n){
   const k=dkey(new Date());let E={};try{E=JSON.parse(localStorage.getItem('scrab-extra')||'{}')||{}}catch(e){}
   E={d:k,n:(E.d===k?E.n||0:0)+n};try{localStorage.setItem('scrab-extra',JSON.stringify(E))}catch(e){}
-  queue=[];cur=null;stat();next();
+  queue=[];stat();if(ON){if(!cur||answered){cur=null;next()}}else{cur=null;showStart()}
 }
 $('none').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)addExtra(+b.dataset.x)});
 $('gextra').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;addExtra(+b.dataset.x);renderGoal();$('gexmsg').textContent=b.dataset.x+' nouveaux mots ajoutés à ta séance du jour. Va dans « Réviser ».'});
@@ -615,7 +689,7 @@ try{G=JSON.parse(localStorage.getItem('scrab-goal')||'{}')||{};P=JSON.parse(loca
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function monday(){const d=new Date();const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 function saveG(){try{localStorage.setItem('scrab-goal',JSON.stringify(G));localStorage.setItem('scrab-days',JSON.stringify(P))}catch(e){}}
-function logDay(){const k=dkey(new Date());P[k]=(P[k]||0)+1;const ks=Object.keys(P).sort();while(ks.length>400)delete P[ks.shift()];saveG()}
+function logDay(){if(ON){sesN++;updSes()}const k=dkey(new Date());P[k]=(P[k]||0)+1;const ks=Object.keys(P).sort();while(ks.length>400)delete P[ks.shift()];saveG()}
 function plan(){
   const mon=monday(),start=mon.getTime(),wk=dkey(mon),v=Object.values(W);
   const t0=new Date();t0.setHours(0,0,0,0);
@@ -721,7 +795,7 @@ function renderLens(){
 $('lens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const l=b.dataset.l;
   if(!l)LENS.clear();else{const n=+l;LENS.has(n)?LENS.delete(n):LENS.add(n)}
   try{localStorage.setItem('scrab-len',JSON.stringify([...LENS]))}catch(x){}
-  queue=[];cur=null;renderLens();renderCats();if(MODE==='classic')next();else setMode(MODE)});
+  renderLens();renderCats();stopSes()});
 
 // ---- rejouer : entraînement libre sur des mots déjà étudiés (les niveaux ne bougent pas) ----
 const today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
@@ -744,15 +818,8 @@ const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 function setMode(m){
   MODE=m;try{localStorage.setItem('scrab-mode',m)}catch(e){}
   [...$('modes').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  const cl=m==='classic';$('classicbar').hidden=!cl;$('alt').hidden=cl;stopS();
-  if(cl){$('quiz').hidden=false;queue=[];cur=null;next();return}
-  stopT();$('quiz').hidden=true;$('none').hidden=true;$('b-aend').textContent='Je sèche';
-  if(m==='sprint'){
-    $('aplay').hidden=true;$('sprintstart').hidden=false;
-    $('ainfo').textContent='Sprint : trouve le plus de mots possible en 2 minutes, parmi tes mots'+(LENS.size?' de '+lensTxt():'')+'. Entraînement libre : les niveaux ne changent pas.';
-    $('sbest').textContent=sBest?'Ton record : '+plural(sBest,'mot'):'Pas encore de record';return;
-  }
-  $('sprintstart').hidden=true;$('aplay').hidden=false;aNext();
+  $('classicbar').hidden=m!=='classic';
+  stopSes();
 }
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
 function aReset(){$('afb').className='';$('afb').innerHTML='';$('afound').innerHTML='';$('anextrow').hidden=true;$('aans').value='';$('b-aend').hidden=false}
@@ -789,7 +856,7 @@ function aCheck(){
   if(!A)return;if(!$('anextrow').hidden){aNext();return}
   const a=norm($('aans').value);if(!a)return;$('aans').value='';
   if(S&&MODE==='sprint'){
-    if(A.sols.includes(a)){S.score++;sprintWord()}
+    if(A.sols.includes(a)){S.score++;sesN++;updSes();sprintWord()}
     else $('ahint').textContent='Non, essaie encore · '+S.score+' trouvé'+(S.score>1?'s':'');
     return;
   }
@@ -834,7 +901,7 @@ function sprintWord(){
 $('b-sgo').addEventListener('click',()=>{
   if(!Object.keys(W).some(lenOk)){$('sbest').textContent='Aucun mot pour ces longueurs.';return}
   $('sprintstart').hidden=true;$('aplay').hidden=false;aReset();$('b-aend').textContent='Passer';
-  S={score:0,skip:[],end:Date.now()+120000};sprintWord();$('atimer').hidden=false;logDay();
+  S={score:0,skip:[],end:Date.now()+120000};sprintWord();$('atimer').hidden=false;logDay();ON=true;sesN=0;$('sesbar').hidden=false;updSes();
   const tick=()=>{if(!S)return;const r=Math.max(0,S.end-Date.now()),sec=Math.ceil(r/1000);
     $('atimer').querySelector('i').style.width=(r/1200)+'%';
     $('atimer').querySelector('span').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
@@ -842,12 +909,350 @@ $('b-sgo').addEventListener('click',()=>{
   tick();sTmr=setInterval(tick,250);
 });
 function sprintEnd(){
-  const sc=S.score,skip=S.skip;stopS();
+  const sc=S.score,skip=S.skip;stopS();ON=false;$('sesbar').hidden=true;
   const rec=sc>sBest;if(rec){sBest=sc;try{localStorage.setItem('scrab-sbest',sBest)}catch(e){}}
   A=null;$('arack').innerHTML='';$('ahint').textContent='';$('b-aend').textContent='Je sèche';$('b-aend').hidden=true;
   $('afb').className=rec?'ok':'info';
   $('afb').innerHTML='<b>'+plural(sc,'mot')+'</b> en 2 minutes.'+(rec?' Nouveau record !':' Ton record : '+sBest+'.')+(skip.length?'<div style="margin-top:6px">Passés : '+skip.map(esc).join(' · ')+'</div>':'');
   $('sprintstart').hidden=false;$('sbest').textContent='Encore une manche ?';
+}
+
+
+// ---- sessions : rien ne démarre sans « Commencer la session » ----
+let ON=false,sesN=0;
+const MNAME={classic:'Classique',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
+function updSes(){$('sesinfo').textContent='Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
+function showStart(msg){
+  stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;
+  if(MODE==='sprint'){
+    $('start').hidden=true;$('alt').hidden=false;$('aplay').hidden=true;$('sprintstart').hidden=false;$('afb').className='';$('afb').innerHTML='';
+    $('ainfo').textContent='Sprint : trouve le plus de mots possible en 2 minutes, parmi tes mots'+(LENS.size?' de '+lensTxt():'')+'. Entraînement libre : les niveaux ne changent pas.';
+    $('sbest').textContent=(msg?msg+' ':'')+(sBest?'Ton record : '+plural(sBest,'mot'):'Pas encore de record');return;
+  }
+  $('alt').hidden=true;$('start').hidden=false;
+  const lt=LENS.size?' · '+lensTxt():'',v=Object.values(W),now=Date.now();let what;
+  if(MODE==='classic'){
+    if(PR[cat]){const n=prCount(cat);what=PR[cat].n+' : '+plural(n,'mot')+' (entraînement libre, tes niveaux ne changent pas)'}
+    else if(cat){const n=v.filter(x=>x.w.endsWith(cat)&&x.w.length>cat.length&&lenOk(x.w)).length;what='Mots en -'+cat+' : '+plural(n,'mot')}
+    else{const d=v.filter(x=>x.s&&x.due<=now&&lenOk(x.w)).length;let t=0;try{t=plan().today}catch(e){}what='Révision du jour : '+plural(d,'mot')+' à revoir et '+t+' nouveau'+(t>1?'x':'')+' mot'+(t>1?'s':'')}
+  }else what=MODE==='plus1'?'Un tirage + une lettre du plateau':'Trouver tous les mots d\'un tirage';
+  $('startinfo').innerHTML='<b>'+MNAME[MODE]+esc(lt)+'</b><br>'+esc(what);
+  $('startmsg').textContent=msg||'';
+}
+function stopSes(msg){ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
+function goSes(){
+  ON=true;sesN=0;$('start').hidden=true;$('sesbar').hidden=false;updSes();
+  if(MODE==='classic'){queue=[];cur=null;next()}
+  else{$('alt').hidden=false;$('sprintstart').hidden=true;$('aplay').hidden=false;$('b-aend').textContent='Je sèche';aNext()}
+}
+$('b-go').addEventListener('click',goSes);
+$('b-stop').addEventListener('click',()=>stopSes(sesN?'Session arrêtée après '+plural(sesN,'réponse')+'.':'Session arrêtée.'));
+
+// ---- verbes : moteur de conjugaison ----
+const VS=s=>s.split(' ');
+const deacc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const VEND={
+ ipf:VS('ais ais ait ions iez aient'),fs:VS('ai as a ons ez ont'),sp:VS('e es e ions iez ent'),
+ a:VS('ai as a âmes âtes èrent'),i:VS('is is it îmes îtes irent'),u:VS('us us ut ûmes ûtes urent'),in:VS('ins ins int înmes întes inrent'),
+ sa:VS('asse asses ât assions assiez assent'),si:VS('isse isses ît issions issiez issent'),su:VS('usse usses ût ussions ussiez ussent'),sin:VS('insse insses înt inssions inssiez inssent')
+};
+function VB(d){
+  const p=d.p,ipf=d.ipf||p[3].replace(/ons$/,''),T={pr:p};
+  T.ipf=VEND.ipf.map(e=>ipf+e);
+  T.ps=d.psF||(d.ps?VEND[d.ps[1]].map(e=>d.ps[0]+e):null);
+  T.si=d.siF||(d.ps?VEND['s'+d.ps[1]].map(e=>d.ps[0]+e):null);
+  T.fs=VEND.fs.map(e=>d.fut+e);T.cp=VEND.ipf.map(e=>d.fut+e);
+  if(d.spF)T.sp=d.spF;else{const s1=d.sub?d.sub[0]:p[5].replace(/ent$/,''),s2=d.sub?d.sub[1]:ipf;T.sp=VEND.sp.map((e,i)=>(i===3||i===4?s2:s1)+e)}
+  T.imp=d.imp!==undefined||d.imp1?(d.imp||null):[p[1].replace(/es$/,'e'),p[3],p[4]];
+  const r={T,pp:d.pp,ppr:d.ppr!==undefined?d.ppr:ipf+'ant'};
+  if(d.imp1){r.imp1=1;for(const k of['pr','ipf','ps','fs','cp','sp','si'])if(T[k])T[k]=T[k].map((f,i)=>i===2?f:null);T.imp=null}
+  return r;
+}
+const VL3=(x,s)=>VS(s).map(f=>x+f);
+// verbes en -tir, -mir, -vir : partir, dormir, servir…
+const VT3=(st,c)=>({p:[st+'s',st+'s',st+'t',st+c+'ons',st+c+'ez',st+c+'ent'],ps:[st+c,'i'],fut:st+c+'ir',pp:st+c+'i'});
+// ouvrir, offrir, cueillir, assaillir : se conjuguent comme un verbe en -er au présent
+const VOV=(st,fut,pp)=>({p:[st+'e',st+'es',st+'e',st+'ons',st+'ez',st+'ent'],ps:[st,'i'],fut,pp});
+const VMD=[
+['être',[''],x=>({p:VS('suis es est sommes êtes sont'),ipf:'ét',ps:['f','u'],fut:'ser',spF:VS('sois sois soit soyons soyez soient'),imp:VS('sois soyons soyez'),ppr:'étant',pp:'été'})],
+['avoir',[''],x=>({p:VS('ai as a avons avez ont'),ipf:'av',ps:['e','u'],fut:'aur',spF:VS('aie aies ait ayons ayez aient'),imp:VS('aie ayons ayez'),ppr:'ayant',pp:'eu'})],
+['aller',[''],x=>({p:VS('vais vas va allons allez vont'),ps:['all','a'],fut:'ir',sub:['aill','all'],imp:VS('va allons allez'),pp:'allé'})],
+['faire',null,x=>({p:VL3(x,'fais fais fait faisons faites font'),ps:[x+'f','i'],fut:x+'fer',sub:[x+'fass',x+'fass'],pp:x+'fait'})],
+['maudire',[''],x=>({p:VS('maudis maudis maudit maudissons maudissez maudissent'),ps:['maud','i'],fut:'maudir',pp:'maudit'})],
+['dire',['','re'],x=>({p:VL3(x,'dis dis dit disons dites disent'),ps:[x+'d','i'],fut:x+'dir',pp:x+'dit'})],
+['dire',['contre','inter','pre','me','de'],x=>({p:VL3(x,'dis dis dit disons disez disent'),ps:[x+'d','i'],fut:x+'dir',pp:x+'dit'})],
+['suffire',[''],x=>({p:VS('suffis suffis suffit suffisons suffisez suffisent'),ps:['suff','i'],fut:'suffir',pp:'suffi'})],
+['venir',null,x=>({p:VL3(x,'viens viens vient venons venez viennent'),ps:[x+'v','in'],fut:x+'viendr',sub:[x+'vienn',x+'ven'],pp:x+'venu'})],
+['tenir',null,x=>({p:VL3(x,'tiens tiens tient tenons tenez tiennent'),ps:[x+'t','in'],fut:x+'tiendr',sub:[x+'tienn',x+'ten'],pp:x+'tenu'})],
+['prendre',null,x=>({p:VL3(x,'prends prends prend prenons prenez prennent'),ps:[x+'pr','i'],fut:x+'prendr',sub:[x+'prenn',x+'pren'],pp:x+'pris'})],
+['mettre',null,x=>({p:VL3(x,'mets mets met mettons mettez mettent'),ps:[x+'m','i'],fut:x+'mettr',pp:x+'mis'})],
+['battre',null,x=>({p:VL3(x,'bats bats bat battons battez battent'),ps:[x+'batt','i'],fut:x+'battr',pp:x+'battu'})],
+['pouvoir',[''],x=>({p:VS('peux peux peut pouvons pouvez peuvent'),ps:['p','u'],fut:'pourr',sub:['puiss','puiss'],imp:null,pp:'pu'})],
+['vouloir',[''],x=>({p:VS('veux veux veut voulons voulez veulent'),ps:['voul','u'],fut:'voudr',sub:['veuill','voul'],imp:VS('veuille veuillons veuillez'),pp:'voulu'})],
+['savoir',[''],x=>({p:VS('sais sais sait savons savez savent'),ps:['s','u'],fut:'saur',sub:['sach','sach'],imp:VS('sache sachons sachez'),ppr:'sachant',pp:'su'})],
+['devoir',['','re'],x=>({p:VL3(x,'dois dois doit devons devez doivent'),ps:[x+'d','u'],fut:x+'devr',sub:[x+'doiv',x+'dev'],pp:x+'dû'})],
+['falloir',[''],x=>({imp1:1,p:[null,null,'faut',null,null,null],ipf:'fall',ps:['fall','u'],fut:'faudr',sub:['faill','faill'],ppr:null,pp:'fallu'})],
+['pleuvoir',[''],x=>({imp1:1,p:[null,null,'pleut',null,null,null],ipf:'pleuv',ps:['pl','u'],fut:'pleuvr',sub:['pleuv','pleuv'],pp:'plu'})],
+['valoir',null,x=>({p:VL3(x,'vaux vaux vaut valons valez valent'),ps:[x+'val','u'],fut:x+'vaudr',sub:[deacc(x)==='pre'?x+'val':x+'vaill',x+'val'],pp:x+'valu'})],
+['prévoir',[''],x=>({p:VS('prévois prévois prévoit prévoyons prévoyez prévoient'),ps:['prév','i'],fut:'prévoir',sub:['prévoi','prévoy'],pp:'prévu'})],
+['pourvoir',[''],x=>({p:VS('pourvois pourvois pourvoit pourvoyons pourvoyez pourvoient'),ps:['pourv','u'],fut:'pourvoir',sub:['pourvoi','pourvoy'],pp:'pourvu'})],
+['voir',['','re','entre'],x=>({p:VL3(x,'vois vois voit voyons voyez voient'),ps:[x+'v','i'],fut:x+'verr',sub:[x+'voi',x+'voy'],pp:x+'vu'})],
+['cevoir',null,x=>({p:VL3(x,'çois çois çoit cevons cevez çoivent'),ps:[x+'ç','u'],fut:x+'cevr',sub:[x+'çoiv',x+'cev'],pp:x+'çu'})],
+['asseoir',['','r'],x=>({p:VL3(x,'assieds assieds assied asseyons asseyez asseyent'),ps:[x+'ass','i'],fut:x+'assiér',sub:[x+'assey',x+'assey'],pp:x+'assis'})],
+['mouvoir',null,x=>({p:VL3(x,'meus meus meut mouvons mouvez meuvent'),ps:[x+'m','u'],fut:x+'mouvr',sub:[x+'meuv',x+'mouv'],pp:x?x+'mu':'mû'})],
+['partir',['','re'],x=>VT3(x+'par','t')],
+['sortir',['','res'],x=>VT3(x+'sor','t')],
+['mentir',['','de'],x=>VT3(x+'men','t')],
+['sentir',['','res','con','pres'],x=>VT3(x+'sen','t')],
+['dormir',['','en','ren'],x=>VT3(x+'dor','m')],
+['servir',['','des','res'],x=>VT3(x+'ser','v')],
+['vrir',null,x=>VOV(x+'vr',x+'vrir',x+'vert')],
+['frir',null,x=>VOV(x+'fr',x+'frir',x+'fert')],
+['cueillir',null,x=>VOV(x+'cueill',x+'cueiller',x+'cueilli')],
+['aillir',['ass','tress'],x=>VOV(x+'aill',x+'aillir',x+'ailli')],
+['courir',null,x=>({p:VL3(x,'cours cours court courons courez courent'),ps:[x+'cour','u'],fut:x+'courr',pp:x+'couru'})],
+['mourir',[''],x=>({p:VS('meurs meurs meurt mourons mourez meurent'),ps:['mour','u'],fut:'mourr',sub:['meur','mour'],pp:'mort'})],
+['quérir',null,x=>({p:VL3(x,'quiers quiers quiert quérons quérez quièrent'),ps:[x+'qu','i'],fut:x+'querr',sub:[x+'quièr',x+'quér'],pp:x+'quis'})],
+['fuir',null,x=>({p:VL3(x,'fuis fuis fuit fuyons fuyez fuient'),ps:[x+'fu','i'],fut:x+'fuir',sub:[x+'fui',x+'fuy'],pp:x+'fui'})],
+['vêtir',null,x=>({p:VL3(x,'vêts vêts vêt vêtons vêtez vêtent'),ps:[x+'vêt','i'],fut:x+'vêtir',pp:x+'vêtu'})],
+['bouillir',null,x=>({p:VL3(x,'bous bous bout bouillons bouillez bouillent'),ps:[x+'bouill','i'],fut:x+'bouillir',pp:x+'bouilli'})],
+['haïr',[''],x=>({p:VS('hais hais hait haïssons haïssez haïssent'),psF:VS('haïs haïs haït haïmes haïtes haïrent'),siF:VS('haïsse haïsses haït haïssions haïssiez haïssent'),fut:'haïr',pp:'haï'})],
+['croire',['','ac'],x=>({p:VL3(x,'crois crois croit croyons croyez croient'),ps:[x+'cr','u'],fut:x+'croir',sub:[x+'croi',x+'croy'],pp:x+'cru'})],
+['boire',[''],x=>({p:VS('bois bois boit buvons buvez boivent'),ps:['b','u'],fut:'boir',sub:['boiv','buv'],pp:'bu'})],
+['naître',['','re'],x=>({p:VL3(x,'nais nais naît naissons naissez naissent'),ps:[x+'naqu','i'],fut:x+'naîtr',pp:x+'né'})],
+['aître',null,x=>({p:VL3(x,'ais ais aît aissons aissez aissent'),ps:[x,'u'],fut:x+'aîtr',pp:x+'u'})],
+['plaire',null,x=>({p:VL3(x,'plais plais plaît plaisons plaisez plaisent'),ps:[x+'pl','u'],fut:x+'plair',pp:x+'plu'})],
+['taire',[''],x=>({p:VS('tais tais tait taisons taisez taisent'),ps:['t','u'],fut:'tair',pp:'tu'})],
+['traire',null,x=>({p:VL3(x,'trais trais trait trayons trayez traient'),ps:null,fut:x+'trair',sub:[x+'trai',x+'tray'],pp:x+'trait'})],
+['vivre',null,x=>({p:VL3(x,'vis vis vit vivons vivez vivent'),ps:[x+'véc','u'],fut:x+'vivr',pp:x+'vécu'})],
+['suivre',null,x=>({p:VL3(x,'suis suis suit suivons suivez suivent'),ps:[x+'suiv','i'],fut:x+'suivr',pp:x+'suivi'})],
+['crire',null,x=>({p:VL3(x,'cris cris crit crivons crivez crivent'),ps:[x+'criv','i'],fut:x+'crir',pp:x+'crit'})],
+['lire',['','re','e'],x=>({p:VL3(x,'lis lis lit lisons lisez lisent'),ps:[x+'l','u'],fut:x+'lir',pp:x+'lu'})],
+['rire',['','sou'],x=>({p:VL3(x,'ris ris rit rions riez rient'),ps:[x+'r','i'],fut:x+'rir',pp:x+'ri'})],
+['nuire',[''],x=>({p:VS('nuis nuis nuit nuisons nuisez nuisent'),ps:['nuis','i'],fut:'nuir',pp:'nui'})],
+['luire',['','re'],x=>({p:VL3(x,'luis luis luit luisons luisez luisent'),ps:[x+'luis','i'],fut:x+'luir',pp:x+'lui'})],
+['uire',null,x=>({p:VL3(x,'uis uis uit uisons uisez uisent'),ps:[x+'uis','i'],fut:x+'uir',pp:x+'uit'})],
+['clure',null,x=>({p:VL3(x,'clus clus clut cluons cluez cluent'),ps:[x+'cl','u'],fut:x+'clur',pp:x+(deacc(x)==='in'?'clus':'clu')})],
+['rompre',null,x=>({p:VL3(x,'romps romps rompt rompons rompez rompent'),ps:[x+'romp','i'],fut:x+'rompr',pp:x+'rompu'})],
+['vaincre',null,x=>({p:VL3(x,'vaincs vaincs vainc vainquons vainquez vainquent'),ps:[x+'vainqu','i'],fut:x+'vaincr',pp:x+'vaincu'})],
+['coudre',null,x=>({p:VL3(x,'couds couds coud cousons cousez cousent'),ps:[x+'cous','i'],fut:x+'coudr',pp:x+'cousu'})],
+['moudre',null,x=>({p:VL3(x,'mouds mouds moud moulons moulez moulent'),ps:[x+'moul','u'],fut:x+'moudr',pp:x+'moulu'})],
+['soudre',null,x=>{const r=deacc(x)==='re';return {p:VL3(x,'sous sous sout solvons solvez solvent'),ps:r?[x+'sol','u']:null,fut:x+'soudr',pp:x+(r?'solu':'sous')}}],
+['indre',null,x=>({p:VL3(x,'ins ins int ignons ignez ignent'),ps:[x+'ign','i'],fut:x+'indr',pp:x+'int'})],
+['dre',null,x=>/[nr]$/.test(x)?{p:VL3(x,'ds ds d dons dez dent'),ps:[x+'d','i'],fut:x+'dr',pp:x+'du'}:null]
+];
+// -eler / -eter qui prennent un accent grave (il achète, il gèle) ; les autres doublent la consonne (il appelle, il jette)
+const VEL=new Set('acheter racheter geler degeler congeler surgeler regeler peler modeler remodeler harceler ciseler demanteler ecarteler marteler haleter crocheter fureter corseter celer deceler receler'.split(' '));
+function vg1(v){
+  const b=v.slice(0,-2),dv=deacc(v);let m=b,f=v;
+  if(/[aou]yer$/.test(v)){m=b.slice(0,-1)+'i';f=m+'er'}
+  else if(/[^eé]e[lt]er$/.test(v)){m=VEL.has(dv)?b.replace(/e([lt])$/,'è$1'):b+b.slice(-1);f=m+'er'}
+  else{const r=b.match(/([eé])(ch|gn|gu|qu|[bcdfgptv][rl]|[bcdfghjklmnpqrstvwxz])$/);if(r){m=b.slice(0,r.index)+'è'+r[2];if(r[1]==='e')f=m+'er'}}
+  if(/envoyer$/.test(v))f=v.slice(0,-7)+'enverr';
+  const c=/cer$/.test(v),g=/ger$/.test(v);
+  const S=(st,e)=>/^[aoâ]/.test(e)?(c?st.replace(/c$/,'ç'):g?st+'e':st):st;
+  const J=(st,e)=>S(st,e)+e;
+  const T={pr:[m+'e',m+'es',m+'e',J(b,'ons'),b+'ez',m+'ent']};
+  T.ipf=VEND.ipf.map(e=>J(b,e));T.ps=VEND.a.map(e=>J(b,e));T.si=VEND.sa.map(e=>J(b,e));
+  T.fs=VEND.fs.map(e=>f+e);T.cp=VEND.ipf.map(e=>f+e);
+  T.sp=[m+'e',m+'es',m+'e',b+'ions',b+'iez',m+'ent'];T.imp=[m+'e',J(b,'ons'),b+'ez'];
+  return {T,pp:b+'é',ppr:J(b,'ant'),grp:1};
+}
+function vg2(v){const b=v.slice(0,-2);const r=VB({p:[b+'is',b+'is',b+'it',b+'issons',b+'issez',b+'issent'],ps:[b,'i'],fut:v,pp:b+'i'});r.grp=2;return r}
+const VETRE=new Set('aller venir devenir revenir parvenir survenir intervenir provenir advenir redevenir arriver partir repartir sortir ressortir entrer rentrer rester tomber retomber naitre renaitre mourir deceder descendre redescendre monter remonter retourner apparaitre enfuir souvenir abstenir repentir evader evanouir'.split(' '));
+const VBOTH=new Set('sortir ressortir rentrer monter remonter descendre redescendre retourner passer apparaitre'.split(' '));
+const VHASP=new Set('hair hacher hanter harceler hausser heurter hisser hurler huer hater hennir herisser hocher harasser haleter harponner hasarder'.split(' '));
+const VPRON=new Set('souvenir abstenir enfuir repentir evader evanouir'.split(' '));
+// Conjugue un verbe à l'infinitif (avec ou sans accents). Renvoie null si le verbe n'est pas reconnu.
+function conjRaw(v){
+  v=v.normalize('NFC');const dv=deacc(v);
+  for(const [suf,only,fn] of VMD){
+    const ds=deacc(suf);if(!dv.endsWith(ds))continue;
+    const x=v.slice(0,v.length-suf.length);
+    if(only&&!only.includes(deacc(x)))continue;
+    const d=fn(x);if(!d)continue;
+    const r=VB(d);r.grp=3;return r;
+  }
+  if(dv.length>3&&dv.endsWith('er'))return vg1(v);
+  if(dv.length>3&&dv.endsWith('ir'))return vg2(v);
+  return null;
+}
+
+// ---- onglet Verbes : conjugaison, quiz, verbes de la liste ----
+// Verbes courants de la langue française, tous valables au Scrabble (ODS)
+const VLIST='être avoir aller faire défaire refaire satisfaire dire redire contredire interdire prédire médire maudire venir devenir revenir parvenir prévenir intervenir convenir souvenir survenir provenir tenir obtenir retenir appartenir contenir entretenir maintenir soutenir détenir abstenir prendre apprendre comprendre surprendre reprendre entreprendre mettre admettre commettre permettre promettre remettre soumettre transmettre omettre battre abattre combattre débattre voir revoir entrevoir prévoir pourvoir pouvoir vouloir savoir devoir valoir prévaloir équivaloir falloir pleuvoir recevoir apercevoir concevoir décevoir percevoir asseoir mouvoir émouvoir promouvoir partir repartir sortir mentir démentir sentir ressentir consentir pressentir dormir endormir servir desservir ouvrir couvrir découvrir recouvrir rouvrir offrir souffrir cueillir accueillir recueillir assaillir tressaillir courir accourir concourir discourir parcourir recourir secourir mourir acquérir conquérir requérir fuir enfuir vêtir revêtir dévêtir bouillir haïr croire boire connaître reconnaître paraître apparaître disparaître comparaître naître renaître plaire déplaire complaire taire traire extraire distraire soustraire vivre revivre survivre suivre poursuivre écrire décrire inscrire prescrire souscrire transcrire lire relire élire rire sourire conduire construire détruire produire réduire traduire cuire instruire introduire séduire déduire induire enduire reconstruire reproduire nuire luire conclure exclure inclure rompre interrompre corrompre vaincre convaincre coudre découdre recoudre moudre résoudre craindre plaindre contraindre peindre teindre éteindre atteindre joindre rejoindre adjoindre feindre restreindre astreindre ceindre enfreindre geindre rendre vendre attendre entendre tendre étendre prétendre défendre dépendre descendre fendre pendre suspendre répandre perdre mordre tordre répondre correspondre fondre confondre pondre tondre revendre suffire finir choisir réussir grandir grossir maigrir rougir pâlir bâtir agir réagir applaudir avertir bénir blanchir guérir nourrir obéir punir réfléchir remplir saisir salir trahir unir réunir vieillir rajeunir ralentir envahir établir rétablir fournir garantir investir jaillir définir accomplir adoucir affaiblir agrandir alourdir aplatir appauvrir approfondir arrondir assouplir atterrir convertir démolir divertir durcir éblouir éclaircir élargir embellir enrichir épanouir faiblir fléchir fleurir franchir frémir gémir mûrir noircir obscurcir périr polir raccourcir rafraîchir ravir resplendir retentir rôtir rugir subir surgir ternir vernir verdir vomir abolir aboutir abrutir amortir anéantir assainir assortir asservir assouvir avilir blêmir bondir brandir chérir croupir dépérir engloutir étourdir évanouir gravir hennir languir meurtrir moisir munir nantir pervertir pétrir raidir réjouir répartir rétrécir sertir sévir tarir tiédir vagir aimer chanter parler manger commencer jouer travailler donner trouver penser regarder demander rester passer porter montrer arriver entrer rentrer tomber retomber retourner monter remonter appeler rappeler jeter rejeter projeter acheter racheter geler dégeler congeler peler modeler harceler lever élever enlever soulever relever mener amener emmener promener ramener peser semer achever crever sevrer céder préférer espérer répéter régler compléter posséder protéger considérer accélérer pénétrer célébrer libérer opérer tolérer refléter lécher sécher régner léguer digérer exagérer insérer interpréter intégrer modérer récupérer révéler suggérer gérer altérer coopérer délibérer énumérer inquiéter vénérer abréger alléger assiéger siéger aérer différer lacérer envoyer renvoyer employer nettoyer noyer tutoyer vouvoyer aboyer broyer côtoyer foudroyer appuyer ennuyer essuyer payer essayer balayer effrayer bégayer rayer égayer avancer lancer placer remplacer prononcer annoncer effacer menacer renoncer tracer percer forcer grincer pincer divorcer exercer financer influencer coincer sucer rincer bercer agacer enfoncer dénoncer devancer glacer déplacer balancer nager changer échanger ranger déranger partager voyager bouger juger loger plonger ronger songer venger charger décharger corriger diriger exiger obliger rédiger ériger émerger encourager engager envisager interroger mélanger ménager négliger prolonger purger ravager rager saccager soulager submerger allonger arranger aménager héberger figer affliger abandonner aborder accepter accompagner accorder accrocher accuser adorer affirmer ajouter allumer améliorer amuser animer annuler apporter apprécier approcher approuver arracher arrêter arroser assister assurer attacher attaquer attirer augmenter autoriser avaler aider baigner baisser bavarder blesser boucher briller brosser brûler cacher calculer calmer casser causer cesser chasser chauffer chercher citer classer coller colorer commander comparer compter concerner confier conserver consoler consulter continuer contrôler copier couler couper coûter créer crier critiquer cuisiner danser déborder décider déclarer décorer décrocher deviner dessiner détester discuter dîner diviser douter durer échapper éclairer écouter éduquer éliminer embrasser emprunter enseigner entourer épouser éprouver étudier éviter examiner excuser expliquer exprimer fabriquer fermer fêter fixer flotter former frapper fréquenter fumer gagner garder gaspiller glisser goûter gouverner grimper gronder habiter habiller hésiter ignorer imaginer imiter informer inviter laisser laver louer marcher marquer mériter mesurer mépriser moquer multiplier noter oublier organiser oser pardonner parier pleurer plier poser pousser pratiquer présenter prêter prier profiter prouver quitter raconter ramasser rater réaliser recommander refuser remarquer remercier rencontrer réparer reposer respecter respirer ressembler retrouver réveiller rêver risquer rouler saluer sauter sauver sembler séparer signer signaler sonner souffler souhaiter supporter supposer tirer toucher tourner tousser tromper trembler tuer utiliser valider vérifier visiter voler voter gonfler user nier lier ruer huer muer suer puer nouer trouer vouer ôter errer orner hurler hacher hanter hausser heurter hisser'.split(' ');
+const VN={};for(const v of VLIST)VN[norm(v)]=v;
+const PR6=['je','tu','il','nous','vous','ils'];
+const VTN={pr:'Indicatif présent',ipf:'Imparfait',ps:'Passé simple',fs:'Futur simple',cp:'Conditionnel présent',sp:'Subjonctif présent',si:'Subjonctif imparfait',imp:'Impératif',ppa:'Participe passé'};
+const VMOODS=[['Indicatif',[['pr','Présent'],['pc','Passé composé'],['ipf','Imparfait'],['pqp','Plus-que-parfait'],['ps','Passé simple'],['pa','Passé antérieur'],['fs','Futur simple'],['fa','Futur antérieur']]],['Subjonctif',[['sp','Présent'],['spa','Passé'],['si','Imparfait'],['spq','Plus-que-parfait']]],['Conditionnel',[['cp','Présent'],['cpa','Passé']]],['Impératif',[['imp','Présent'],['impa','Passé']]]];
+const VCOMP={pc:'pr',pqp:'ipf',pa:'ps',fa:'fs',spa:'sp',spq:'si',cpa:'cp',impa:'imp'};
+const VAUX={};
+const VCACHE={};
+function conj(input){
+  let v=String(input||'').normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');let pron=false;
+  const m=v.match(/^(se |s'|s’)/);if(m){pron=true;v=v.slice(m[0].length).trim()}
+  if(!/^[a-zàâäçéèêëîïôöùûüÿœæ]+$/.test(v))return null;
+  const k=VN[norm(v)];if(k)v=k;
+  let r=VCACHE[v];
+  if(!r){
+    r=conjRaw(v);if(!r)return null;
+    const dv=deacc(v);r.v=v;r.aux=VETRE.has(dv)?'être':'avoir';r.both=VBOTH.has(dv);r.prn=VPRON.has(dv);r.hasp=VHASP.has(dv);r.known=!!VN[norm(v)];
+    VCACHE[v]=r;
+  }
+  return pron&&!r.prn?Object.assign({},r,{prn:1}):r;
+}
+// Temps composés : auxiliaire conjugué + participe passé
+function vcomp(c,k){
+  const a=c.prn?'être':c.aux;if(!VAUX[a])VAUX[a]=conjRaw(a);
+  const base=VAUX[a].T[VCOMP[k]];if(!base||(k==='impa'&&!c.T.imp))return null;
+  return base.map((x,i)=>{if(!x)return null;if(c.imp1&&i!==2)return null;
+    const pl=k==='impa'?i>0:i>2;const pp=a==='être'&&pl&&!/[sx]$/.test(c.pp)?c.pp+'s':c.pp;return [x,pp]});
+}
+function vforms(c){const o=[c.v,c.ppr,c.pp];for(const k in c.T)if(c.T[k])o.push(...c.T[k]);return o.filter(Boolean)}
+const vnew=c=>[...new Set(vforms(c).map(norm))].filter(w=>w.length>1&&w.length<16&&!W[w]);
+function vpron(i,f,sub,h){
+  let p=PR6[i];if(i===0&&/^[aeiouyhâàäéèêëîïôöûùü]/i.test(f)&&!(h&&/^h/i.test(f)))p="j'";
+  if(sub)p=(i===2||i===5)?"qu'"+p:'que '+p;
+  return /'$/.test(p)?p:p+' ';
+}
+let MV=[],VSC=false,VCUR=null;
+try{MV=JSON.parse(localStorage.getItem('scrab-vb')||'[]')||[]}catch(e){}
+const saveMV=()=>{try{localStorage.setItem('scrab-vb',JSON.stringify(MV))}catch(e){}};
+const vshow=f=>VSC?norm(f):f;
+const vcell=f=>`<b class="${W[norm(f)]?'in':''}">${esc(vshow(f))}</b>`;
+const vcard=(t,lines)=>`<div class="vcard"><h4>${t}</h4>${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+function renderConj(){
+  const c=VCUR,box=$('vres');
+  if(!c){box.innerHTML='';return}
+  const grp=['','1er groupe','2e groupe','3e groupe'][c.grp];
+  const nw=vnew(c).length,mine=MV.includes(c.v);
+  let h=`<div class="vhead"><div class="vname">${c.prn?(/^[aeiouyhâàéèêîôû]/.test(c.v)&&!c.hasp?'s\'':'se ')+'':''}${esc(vshow(c.v))}</div><div class="vmeta">${grp} · auxiliaire ${c.prn?'être (verbe pronominal)':c.aux}${c.both&&!c.prn?' (avoir s\'il a un complément)':''}</div></div>`;
+  if(!c.known)h+=`<p class="vnote">Ce verbe n'est pas dans la liste de l'appli : sa conjugaison est calculée d'après son modèle. Vérifie-la dans l'ODS avant de jouer ses formes.</p>`;
+  if(c.prn)h+=`<p class="vnote">Verbe pronominal : on dit « je me… », « tu te… ». Les formes du Scrabble sont celles écrites ci-dessous, sans le pronom.</p>`;
+  h+=`<div class="row"><button class="sec" id="b-vsc">${VSC?'Écriture normale':'Format Scrabble'}</button><button class="sec" id="b-vkeep">${mine?'Retirer de mes verbes':'★ Garder dans mes verbes'}</button></div>`;
+  h+=`<div class="row"><button class="${nw?'pri':'sec'}" id="b-vforms" ${nw?'':'disabled'}>${nw?'Ajouter ses '+nw+' forme'+(nw>1?'s':'')+' à ma liste de mots':'Toutes ses formes sont dans ta liste'}</button></div><div id="vfmsg" class="vmsg"></div>`;
+  h+=`<p class="vleg"><b class="in">Souligné</b> : déjà dans ta liste de mots.</p>`;
+  h+=`<div class="vgrid">`+vcard('Infinitif',[vcell(c.v)])+vcard('Participe présent',[c.ppr?vcell(c.ppr):'—'])+vcard('Participe passé',[vcell(c.pp)])+`</div>`;
+  for(const [mood,ts] of VMOODS){
+    h+=`<h3 class="mood">${mood}</h3><div class="vgrid">`;
+    for(const [k,n] of ts){
+      const sub=mood==='Subjonctif',imp=mood==='Impératif';let lines=[];
+      if(VCOMP[k]){const a=vcomp(c,k);
+        if(a)a.forEach((x,i)=>{if(x)lines.push(imp?esc(x[0]+' '+x[1]):`<span class="pn">${esc(vpron(i,x[0],sub,false))}</span>${esc(x[0]+' '+x[1])}`)});}
+      else{const a=c.T[k];
+        if(a)a.forEach((f,i)=>{if(f)lines.push(imp?vcell(f):`<span class="pn">${esc(vpron(i,f,sub,c.hasp))}</span>${vcell(f)}`)});}
+      h+=vcard(n,lines.length?lines:['<span class="pn">—</span>']);
+    }
+    h+='</div>';
+  }
+  box.innerHTML=h;
+}
+function vgo(v){
+  const c=conj(v);$('vin').value=v;
+  if(!c){VCUR=null;$('vres').innerHTML='<div class="plan">Je ne connais pas ce verbe. Vérifie l\'orthographe et tape-le à l\'infinitif, par exemple : prendre, finir, appeler.</div>';return}
+  VCUR=c;renderConj();
+}
+$('vform').addEventListener('submit',e=>{e.preventDefault();const v=$('vin').value.trim();if(v){vgo(v);$('vin').blur()}});
+$('vres').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!VCUR)return;
+  if(b.id==='b-vsc'){VSC=!VSC;renderConj();return}
+  if(b.id==='b-vkeep'){const v=VCUR.v;MV=MV.includes(v)?MV.filter(x=>x!==v):[...MV,v].sort((a,b)=>a.localeCompare(b,'fr'));saveMV();renderConj();renderMV();renderVQ();return}
+  if(b.id==='b-vforms'){const n=addWords(vnew(VCUR));VLc=null;renderConj();$('vfmsg').textContent=plural(n,'forme')+' ajoutée'+(n>1?'s':'')+' à ta liste. Tu les retrouveras dans « Réviser ».';}
+});
+function vchips(list){return list.map(v=>`<button data-v="${esc(v)}">${esc(v)}</button>`).join('')}
+function renderMV(){$('vmine').innerHTML=MV.length?vchips(MV):'<span class="vmsg2">Aucun pour l\'instant. Conjugue un verbe et touche « Garder dans mes verbes ».</span>'}
+// Verbes présents dans la liste de mots : ceux de la liste de l'appli, et ceux dont au moins 2 formes conjuguées sont aussi dans la liste
+let VLc=null,VLn=-1,VLall=false;
+function vInList(){
+  const n=Object.keys(W).length;if(VLc&&VLn===n)return VLc;
+  const out=new Map();
+  for(const w in W){
+    if(VN[w]){out.set(w,VN[w]);continue}
+    if(w.length<4||!/(ER|IR|RE)$/.test(w))continue;
+    const c=conjRaw(w.toLowerCase());if(!c)continue;let k=0;
+    for(const f of vforms(Object.assign({v:w.toLowerCase()},c))){const x=norm(f);if(x!==w&&W[x]&&/(ONS|EZ|AIT|AIENT|RA|RONT|RENT|ANT|IONS|IEZ|SSE|SSENT)$/.test(x)&&++k>=2)break}
+    if(k>=2)out.set(w,w.toLowerCase());
+  }
+  VLc=[...out.values()].sort((a,b)=>a.localeCompare(b,'fr'));VLn=n;return VLc;
+}
+function renderVL(){
+  const l=vInList(),sh=VLall?l:l.slice(0,60);
+  $('vlinfo').textContent=l.length?plural(l.length,'verbe')+' dans ta liste de mots. Touche un verbe pour voir sa conjugaison.':'Aucun verbe repéré dans ta liste de mots pour l\'instant.';
+  $('vlist').innerHTML=vchips(sh)+(l.length>sh.length?`<button data-all="1" class="more">Voir les ${l.length-sh.length} autres</button>`:'');
+}
+for(const id of['vmine','vlist'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.all){VLall=true;renderVL();return}if(b.dataset.v){vgo(b.dataset.v);$('vin').scrollIntoView({behavior:'smooth',block:'start'})}});
+// ---- quiz de conjugaison ----
+let VQ={t:['pr','ipf','ps','fs','sp'],k:'write',p:'all'};
+try{Object.assign(VQ,JSON.parse(localStorage.getItem('scrab-vq')||'{}'))}catch(e){}
+const saveVQ=()=>{try{localStorage.setItem('scrab-vq',JSON.stringify(VQ))}catch(e){}};
+const vqPool=()=>VQ.p==='mine'?MV.slice():VQ.p==='list'?vInList():[...new Set([...VLIST,...MV])];
+let QZ=null;
+function renderVQ(){
+  const n={mine:MV.length,list:VLc?VLc.length:null,all:new Set([...VLIST,...MV]).size};
+  const nm={mine:'Mes verbes',list:'Verbes de ma liste',all:'Tous les verbes'};
+  $('vqpool').innerHTML=Object.keys(nm).map(k=>`<button data-p="${k}" class="${VQ.p===k?'on':''}">${nm[k]}${n[k]===null?'':' · '+n[k]}</button>`).join('');
+  $('vqt').innerHTML=Object.keys(VTN).map(k=>`<button data-t="${k}" class="${VQ.t.includes(k)?'on':''}">${VTN[k]}</button>`).join('');
+  $('vqk').innerHTML=`<button data-k="write" class="${VQ.k==='write'?'on':''}">J'écris la forme</button><button data-k="mcq" class="${VQ.k==='mcq'?'on':''}">Je choisis parmi 4</button>`;
+}
+$('vqpool').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;VQ.p=b.dataset.p;saveVQ();if(VQ.p==='list')vInList();renderVQ()});
+$('vqt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;VQ.t=VQ.t.includes(t)?VQ.t.filter(x=>x!==t):[...VQ.t,t];saveVQ();renderVQ()});
+$('vqk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;VQ.k=b.dataset.k;saveVQ();renderVQ()});
+function vqScore(){$('vqsc').textContent=QZ?QZ.ok+' / '+QZ.n+' bonne'+(QZ.ok>1?'s':'')+' réponse'+(QZ.ok>1?'s':''):''}
+$('b-vqgo').addEventListener('click',()=>{
+  const m=$('vqmsg');
+  if(!VQ.t.length){m.textContent='Choisis au moins un temps.';return}
+  const pool=vqPool().filter(v=>conj(v));
+  if(!pool.length){m.textContent=VQ.p==='mine'?'Tu n\'as pas encore de verbes gardés. Choisis « Tous les verbes » ou garde des verbes plus haut.':'Aucun verbe dans ce choix.';return}
+  m.textContent='';QZ={pool,ok:0,n:0,q:null};$('vqsetup').hidden=true;$('vqplay').hidden=false;vqScore();vqNext();
+});
+$('b-vqstop').addEventListener('click',()=>{const t=QZ&&QZ.n?'Quiz terminé : '+QZ.ok+' / '+QZ.n+'.':'';QZ=null;$('vqplay').hidden=true;$('vqsetup').hidden=false;$('vqmsg').textContent=t});
+function vqNext(){
+  if(!QZ)return;let q=null;
+  for(let t=0;t<60&&!q;t++){
+    const v=pickR(QZ.pool),c=conj(v),k=pickR(VQ.t);if(!c)continue;
+    if(k==='ppa'){q={c,k,i:-1,ans:c.pp,lbl:'participe passé'};break}
+    const a=c.T[k];if(!a)continue;const ix=a.map((f,i)=>f?i:-1).filter(i=>i>=0);if(!ix.length)continue;
+    const i=pickR(ix);q={c,k,i,ans:a[i],lbl:k==='imp'?['tu','nous','vous'][i]+' (impératif)':vpron(i,a[i],k==='sp'||k==='si',c.hasp)+'…'};
+  }
+  if(!q){$('vqq').innerHTML='<div class="vqt">Aucune question possible avec ces temps et ces verbes.</div>';return}
+  QZ.q=q;QZ.done=false;
+  $('vqq').innerHTML=`<div class="vqv">${esc(q.c.v.toUpperCase())}</div><div class="vqt">${VTN[q.k]}</div><div class="vqp">${esc(q.lbl)}</div>`;
+  $('vqfb').className='';$('vqfb').innerHTML='';$('vqnextrow').hidden=true;$('vqa').value='';
+  const mcq=VQ.k==='mcq';$('vqf').hidden=mcq;$('vqbtns').hidden=mcq;$('vqopts').hidden=!mcq;
+  if(mcq){
+    const seen=new Set([norm(q.ans)]),pool=[];
+    if(q.i>=0){for(const k in q.c.T){const a=q.c.T[k];if(a&&a[q.i])pool.push(a[q.i])}(q.c.T[q.k]||[]).forEach(f=>f&&pool.push(f))}
+    else pool.push(q.c.ppr,q.c.v,q.c.T.ps&&q.c.T.ps[0],q.c.T.pr[0],q.c.pp+'s',q.c.pp+'e');
+    const opts=[q.ans];for(const f of shuf(pool.filter(Boolean))){const n=norm(f);if(!seen.has(n)){seen.add(n);opts.push(f)}if(opts.length===4)break}
+    $('vqopts').innerHTML=shuf(opts).map(f=>`<button data-f="${esc(f)}">${esc(f)}</button>`).join('');
+  }else $('vqa').focus({preventScroll:true});
+}
+function vqAnswer(a,skip){
+  const q=QZ&&QZ.q;if(!q||QZ.done)return;
+  const good=!skip&&norm(a)===norm(q.ans);QZ.done=true;QZ.n++;if(good)QZ.ok++;vqScore();
+  const inl=!!W[norm(q.ans)];
+  $('vqfb').className=good?'ok':'ko';
+  $('vqfb').innerHTML=(good?'Bravo ! ':skip?'La réponse : ':'Non, c\'était : ')+'<b>'+esc(q.ans)+'</b> <span style="opacity:.8">('+norm(q.ans)+')</span><div style="margin-top:6px;font-size:14px">'+(inl?'Ce mot est déjà dans ta liste.':'Ce mot n\'est pas encore dans ta liste.')+'</div>';
+  if(VQ.k==='mcq')[...$('vqopts').children].forEach(b=>{b.disabled=true;if(norm(b.dataset.f)===norm(q.ans))b.classList.add('on')});
+  $('vqnextrow').hidden=false;$('b-vqnext').focus({preventScroll:true});
+}
+$('vqf').addEventListener('submit',e=>{e.preventDefault();if(QZ&&QZ.done){vqNext();return}const a=$('vqa').value.trim();if(a)vqAnswer(a)});
+$('b-vqok').addEventListener('click',()=>{if(QZ&&QZ.done){vqNext();return}const a=$('vqa').value.trim();if(a)vqAnswer(a)});
+$('b-vqno').addEventListener('click',()=>vqAnswer('',true));
+$('vqopts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vqAnswer(b.dataset.f)});
+$('b-vqnext').addEventListener('click',vqNext);
+// ---- ajouter les infinitifs des verbes courants à la liste de mots ----
+const VNEWINF=()=>VLIST.map(norm).filter(w=>!W[w]).length;
+function addVerbList(msgId){const n=addWords(VLIST);VLc=null;$(msgId).textContent=n?plural(n,'verbe')+' ajouté'+(n>1?'s':'')+' à ta liste.':'Tous ces verbes sont déjà dans ta liste.';renderVAdd()}
+function renderVAdd(){const n=VNEWINF();$('b-vadd').textContent=n?'Ajouter les '+n+' infinitifs à ma liste de mots':'Tous les infinitifs sont dans ta liste';$('b-vadd').disabled=!n}
+$('b-vadd').addEventListener('click',()=>addVerbList('vaddmsg'));
+$('b-lv').addEventListener('click',()=>addVerbList('lmsg'));
+$('b-lv').textContent='Verbes courants · '+VLIST.length+' infinitifs';
+$('vdl').innerHTML=VLIST.map(v=>`<option value="${esc(v)}">`).join('');
+function renderVerb(){
+  renderMV();renderVQ();renderVAdd();if(VCUR)renderConj();
+  $('vlinfo').textContent='Recherche des verbes dans ta liste…';
+  setTimeout(()=>{renderVL();renderVQ()},30);
 }
 
 // ---- statistiques et série de jours ----
@@ -885,10 +1290,10 @@ function renderCats(){
   const lt=LENS.size?' de '+lensTxt():'';
   $('catinfo').textContent=PR[cat]?PR[cat].info+lt+', mélangés. Entraînement libre : tes niveaux ne changent pas.':cat?'Entraînement sur les mots en -'+cat+lt+'. Ta révision générale ne change pas.':(LENS.size?'Révision du jour, seulement les mots'+lt+'. Touche plusieurs longueurs pour les mélanger.':'Révision du jour : tous tes mots. Touche une ou plusieurs longueurs pour choisir.');
 }
-function setCat(c){cat=c;saveCats();queue=[];cur=null;renderCats();next()}
+function setCat(c){cat=c;saveCats();renderCats();stopSes()}
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)});
 $('b-cat').addEventListener('click',()=>{const c=norm($('catin').value);if(!c)return;if(!CATS.includes(c))CATS.push(c);$('catin').value='';saveCats();setCat(c)});
-$('catlist').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.x;if(c===undefined)return;CATS=CATS.filter(x=>x!==c);if(cat===c)cat='';saveCats();queue=[];cur=null;renderCats();next()});
+$('catlist').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.x;if(c===undefined)return;const was=cat===c;CATS=CATS.filter(x=>x!==c);if(was)cat='';saveCats();renderCats();if(was)stopSes();else if(!ON)showStart()});
 
 $('b-l5').addEventListener('click',async e=>{
   const b=e.currentTarget,m=$('lmsg');b.disabled=true;m.textContent='Chargement de la liste…';
@@ -898,7 +1303,7 @@ $('b-l5').addEventListener('click',async e=>{
   b.disabled=false;
 });
 // ---- sauvegarde complète ----
-const BK_KEYS=['scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
+const BK_KEYS=['scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
 $('b-save').addEventListener('click',async()=>{
   saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
   for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}
@@ -931,19 +1336,20 @@ function stat(){
   const n=v.length;
   $('stat').textContent=n?n.toLocaleString('fr-FR')+' mot'+(n>1?'s':'')+' · '+(p.due+p.today)+' à faire aujourd\'hui'+(p.target?' · objectif '+p.done+'/'+p.target:''):'Ajoute tes premiers mots pour commencer';
 }
-function refresh(){stat();renderLens();renderCats();if(view==='list')renderList();if(view==='goal')renderGoal();if(view==='rev'&&!cur)next()}
+function refresh(){stat();renderLens();renderCats();if(view==='list')renderList();if(view==='goal')renderGoal();if(view==='rev'){if(!ON)showStart();else if(!cur)next()}}
 
 function show(t){
-  view=t;for(const n of['rev','add','goal','list','game']){$('v-'+n).hidden=n!==t;$('t-'+n).setAttribute('aria-selected',n===t)}
+  view=t;for(const n of['rev','verb','add','goal','list','game']){$('v-'+n).hidden=n!==t;$('t-'+n).setAttribute('aria-selected',n===t)}
   if(t==='list')renderList();
   if(t==='goal')renderGoal();
   if(t==='game')renderGame();
-  if(t==='rev'){if(!cur||answered){queue=[];next()}}
+  if(t==='rev'){if(!ON)showStart();else if(MODE==='classic'&&!cur)next()}
+  if(t==='verb')renderVerb();
 }
-for(const n of['rev','add','goal','list','game'])$('t-'+n).addEventListener('click',()=>show(n));
+for(const n of['rev','verb','add','goal','list','game'])$('t-'+n).addEventListener('click',()=>show(n));
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-loadLocal();renderLens();renderCats();[...$('modes').children].forEach(b=>b.classList.toggle('on',b.dataset.m===MODE));for(const w in W){const x=W[w];if(!x.s&&(x.ok||x.ko))x.s=x.add||Date.now()}stat();if(MODE==='classic')next();else setMode(MODE);
+loadLocal();renderLens();renderCats();[...$('modes').children].forEach(b=>b.classList.toggle('on',b.dataset.m===MODE));for(const w in W){const x=W[w];if(!x.s&&(x.ok||x.ko))x.s=x.add||Date.now()}stat();setMode(MODE);
 }
 </script>
 
