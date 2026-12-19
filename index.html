@@ -42,15 +42,15 @@ nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8
 nav button{white-space:nowrap;padding:0 4px;font-size:14px;background:transparent;color:var(--soft);border:2px solid var(--line)}
 nav button[aria-selected=true]{background:var(--tile);color:var(--tileink);border-color:var(--tile)}
 main{max-width:720px;margin:auto;padding:8px 16px 40px}
-section[hidden]{display:none}
+[hidden]{display:none!important}
 </style>
-<header><h1>Scrabble KG</h1><span id="stat"></span></header>
+<header><div class="brand"><span class="logo">S<small>1</small></span><div><h1>Scrabble KG</h1><div id="stat">Chargement…</div></div></div></header>
 <nav role="tablist">
-<button id="t-rev" role="tab" aria-selected="true">Réviser</button>
-<button id="t-add" role="tab" aria-selected="false">Ajouter</button>
-<button id="t-goal" role="tab" aria-selected="false">Objectif</button>
-<button id="t-list" role="tab" aria-selected="false">Mots</button>
-<button id="t-game" role="tab" aria-selected="false">Partie</button>
+<button id="t-rev" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7v7H4zM13 6h7v7h-7zM8.5 15v3h7v-3"/></svg><span>Réviser</span></button>
+<button id="t-add" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span></button>
+<button id="t-goal" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span>Objectif</span></button>
+<button id="t-list" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Mots</span></button>
+<button id="t-game" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><span>Partie</span></button>
 </nav>
 <main>
 
@@ -236,6 +236,36 @@ section[hidden]{display:none}
 </section>
 </main>
 <style>footer{text-align:center;font-size:13px;color:var(--soft);padding:10px 16px 24px}</style>
+<style>
+/* --- finition : moins de cadres, plus d'air --- */
+:root{--card:light-dark(rgba(255,255,255,.08),rgba(255,255,255,.06));--line:rgba(255,255,255,.12);--bar:light-dark(#0b3d30,#071f19)}
+header{display:block;padding:16px 20px 4px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;flex:none;border-radius:10px;background:var(--tile);color:var(--tileink);display:grid;place-items:center;font:700 26px 'Roboto Slab',serif;position:relative;box-shadow:0 3px 0 #b89a5c}
+.logo small{position:absolute;right:4px;bottom:1px;font:600 10px Archivo,sans-serif}
+h1{font-size:24px;line-height:1.1}
+#stat{font-size:14px;color:var(--soft);text-align:start;margin-top:2px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:none;margin:0;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--bar);box-shadow:0 -1px 0 var(--line)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border:0;border-radius:12px;background:transparent;color:var(--soft);font-size:11px;font-weight:600;padding:0}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{background:transparent;color:var(--tile)}
+main{padding:4px 20px calc(110px + env(safe-area-inset-bottom))}
+footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+main section > h2:first-child{margin-top:12px}
+.sec,.chips button,.opt button,.step button,#cats button,nav button{border:0!important}
+.sec{background:var(--card)}
+#ans,#txt,#q,#gn,.names input,#gw,#catman .row input{border:0!important;background:var(--card)}
+#words li{border-bottom:1px solid var(--line)}
+#words button{border:0!important;background:var(--card);color:var(--ink)}
+.plan,.bag,#boxes div,.days div,.pl button{border:0!important}
+.pl button{background:var(--card)}
+.pl button.on{box-shadow:0 0 0 2px var(--tile) inset}
+.drop{border-width:2px;background:rgba(243,223,176,.06)}
+#fb{border-radius:14px}
+#words li.ed{flex-wrap:wrap}
+#words li.ed input{flex:1 1 140px;min-height:44px;border:0;border-radius:10px;background:var(--card);color:var(--ink);padding:0 10px;font:700 18px 'Roboto Slab',serif;text-transform:uppercase;letter-spacing:1px}
+#words .acts{display:flex;gap:6px}
+</style>
 <footer>© 2026 KANGA KOUMOU Gloire Fridney (Congo). Tous droits réservés.</footer>
 
 <script>
@@ -304,7 +334,7 @@ function grade(good){
   put(cur);
   const all=anag(cur);
   $('fb').className=good?'ok':'ko';
-  $('fb').innerHTML=(good?'Bravo ! ':'C\'était : ')+'<b>'+all.map(esc).join(' · ')+'</b>'+(all.length>1?'<div>Toutes les anagrammes de ta liste.</div>':'');
+  $('fb').innerHTML=(good?'Bravo ! ':'C\'était : ')+'<b>'+all.map(esc).join(' · ')+'</b>'+(all.length>1?'<div>Toutes les anagrammes de ta liste.</div>':'')+'<div style="margin-top:6px;font-size:14px;opacity:.85">Un mot mal écrit ? Corrige-le dans l\'onglet « Mots ».</div>';
   $('nextrow').hidden=false;$('b-next').focus({preventScroll:true});
   stat();
 }
@@ -394,15 +424,32 @@ $('pick').addEventListener('change',async e=>{
 function renderList(){
   const v=Object.values(W);
   const c=[1,2,3,4,5].map(b=>v.filter(x=>x.box===b).length);
-  $('boxes').innerHTML=c.map((n,i)=>`<div><b>${n}</b>${i===0?'À revoir':i===4?'Maîtrisés':'Niveau '+(i+1)}</div>`).join('');
+  $('boxes').innerHTML=c.map((n,i)=>`<div><b>${n}</b>${LV[i]}</div>`).join('');
   const q=norm($('q').value);
   const rows=v.filter(x=>!q||x.w.includes(q)).sort((a,b)=>a.w.localeCompare(b.w));
-  $('words').innerHTML=rows.length?rows.map(x=>`<li><span class="w">${esc(x.w)}</span><span class="m">${x.ok} ✓ · ${x.ko} ✗</span><button data-del="${esc(x.w)}" aria-label="Supprimer ${esc(x.w)}">Suppr.</button></li>`).join(''):'<li class="m">Aucun mot.</li>';
+  $('words').innerHTML=rows.length?rows.map(x=>`<li><span class="w">${esc(x.w)}</span><span class="m">${x.ok} ✓ · ${x.ko} ✗</span><span class="acts"><button data-ed="${esc(x.w)}" aria-label="Modifier ${esc(x.w)}">Modifier</button><button data-del="${esc(x.w)}" aria-label="Supprimer ${esc(x.w)}">Suppr.</button></span></li>`).join(''):'<li class="m">Aucun mot.</li>';
 }
 $('q').addEventListener('input',renderList);
 $('b-copy').addEventListener('click',async()=>{const t=Object.keys(W).sort().join('\n');try{await navigator.clipboard.writeText(t);$('copymsg').textContent='Liste copiée ('+Object.keys(W).length+' mots).'}catch(x){$('copymsg').textContent='Copie impossible ici.'}});
-$('words').addEventListener('click',e=>{const w=e.target.dataset?.del;if(!w)return;
-  if(e.target.dataset.sure){del(w);refresh()}else{e.target.dataset.sure=1;e.target.textContent='Sûr ?'}});
+$('words').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.ed){const li=b.closest('li');li.className='ed';li.innerHTML=`<input id="edw" value="${esc(d.ed)}" aria-label="Corriger le mot" autocapitalize="characters" autocorrect="off" spellcheck="false"><span class="acts"><button class="pri" data-save="${esc(d.ed)}">OK</button><button data-cancel="1">Annuler</button></span>`;const i=$('edw');i.focus();i.setSelectionRange(i.value.length,i.value.length);return}
+  if(d.save){fixWord(d.save,$('edw').value);return}
+  if(d.cancel){renderList();return}
+  if(d.del){if(d.sure){del(d.del);refresh()}else{d.sure=1;b.textContent='Sûr ?'}}
+});
+$('words').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='edw'){const b=document.querySelector('[data-save]');if(b)fixWord(b.dataset.save,e.target.value)}});
+// Corriger un mot mal lu : le bon mot remplace l'ancien et repart du niveau 1
+function fixWord(old,val){
+  const w=norm(val);if(!W[old])return renderList();
+  if(!w||w===old){renderList();return}
+  if(w.length<2||w.length>15){alertMsg('Un mot doit avoir entre 2 et 15 lettres.');return}
+  const x=W[old];del(old);
+  if(!W[w]){W[w]={w,box:1,due:Date.now(),ok:0,ko:0,add:x.add||Date.now()};put(w)}
+  queue=queue.filter(q=>q!==old);if(cur===old)cur=null;
+  refresh();renderList();
+}
+function alertMsg(t){const li=document.querySelector('#words li.ed');if(li&&!li.querySelector('.err')){const p=document.createElement('div');p.className='err m';p.style.flexBasis='100%';p.textContent=t;li.appendChild(p)}}
 
 
 // ---- objectifs ----
@@ -539,8 +586,9 @@ $('b-cat').addEventListener('click',()=>{const c=norm($('catin').value);if(!c)re
 $('catlist').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.x;if(c===undefined)return;CATS=CATS.filter(x=>x!==c);if(cat===c)cat='';saveCats();queue=[];cur=null;renderCats();next()});
 
 function stat(){
-  const v=Object.values(W),p=plan();
-  $('stat').textContent=v.length?(p.due+p.today)+' pour aujourd\'hui · '+v.length+' mots':'';
+  const v=Object.values(W);let p={due:0,today:0,target:0,done:0};try{p=plan()}catch(e){}
+  const n=v.length;
+  $('stat').textContent=n?n.toLocaleString('fr-FR')+' mot'+(n>1?'s':'')+' · '+(p.due+p.today)+' à faire aujourd\'hui'+(p.target?' · objectif '+p.done+'/'+p.target:''):'Ajoute tes premiers mots pour commencer';
 }
 function refresh(){stat();renderCats();if(view==='list')renderList();if(view==='goal')renderGoal();if(view==='rev'&&!cur)next()}
 
