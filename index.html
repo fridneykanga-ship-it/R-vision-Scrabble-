@@ -229,6 +229,9 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <h2>Objectif de la semaine</h2>
 <div id="gstat"></div>
 <div class="plan" id="gplan"></div>
+<p style="margin:4px 0 6px">Envie d'en faire plus aujourd'hui ? Ajoute une session de nouveaux mots :</p>
+<div class="chips" id="gextra"><button data-x="20">+20</button><button data-x="50">+50</button><button data-x="100">+100</button></div>
+<div id="gexmsg" style="color:var(--tile);font-weight:600;font-size:14px"></div>
 <div class="days" id="gdays"></div>
 <h2>Fixer mon objectif</h2>
 <p id="gsugg"></p>
@@ -420,10 +423,10 @@ function next(){
   const has=Object.keys(W).length;
   if(!queue.length){
     cur=null;$('quiz').hidden=true;$('none').hidden=false;
-    if(LENS.size&&!cat){$('none').innerHTML='<strong>Rien à faire en '+lensTxt()+' aujourd\'hui</strong>Choisis une autre longueur, ou « Toutes » pour ta révision complète.';return}
+    if(LENS.size&&!cat&&!Object.values(W).some(x=>!x.s&&lenOk(x.w))){$('none').innerHTML='<strong>Rien à faire en '+lensTxt()+' aujourd\'hui</strong>Choisis une autre longueur, ou « Toutes » pour ta révision complète.';return}
     if(PR[cat]){$('none').innerHTML='<strong>Rien à rejouer ici'+(LENS.size?' en '+lensTxt():'')+'</strong>'+PR[cat].empty;return}
     if(cat){$('none').innerHTML='<strong>Aucun mot en -'+esc(cat)+(LENS.size?' de '+lensTxt():'')+'</strong>Ajoute des mots qui finissent par '+esc(cat)+' dans « Ajouter », ils arriveront ici tout seuls.';return}
-    $('none').innerHTML=has&&Object.values(W).some(x=>!x.s)?'<strong>Séance du jour terminée</strong>Tu as fait tes révisions et tes nouveaux mots du jour. D\'autres mots t\'attendent demain.':has?'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.':'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.';
+    $('none').innerHTML=has&&Object.values(W).some(x=>!x.s&&lenOk(x.w))?'<strong>Séance du jour terminée</strong>Tu as fait tes révisions et tes nouveaux mots du jour'+(LENS.size?' en '+lensTxt():'')+'. Tu en veux encore ? Lance une session en plus :<div class="row" id="extra" style="margin-top:14px"><button class="pri" data-x="20">+20 mots</button><button class="pri" data-x="50">+50 mots</button><button class="pri" data-x="100">+100 mots</button></div><div style="margin-top:10px;font-size:14px">Tu peux aussi rejouer tes mots du jour avec « Rejouer aujourd\'hui ».</div>':has?'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.':'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.';
     return;
   }
   $('quiz').hidden=false;$('none').hidden=true;
@@ -464,6 +467,14 @@ $('b-ok').addEventListener('click',check);
 $('b-mix').addEventListener('click',()=>cur&&!answered&&drawRack());
 $('b-show').addEventListener('click',()=>cur&&!answered&&grade(false));
 $('b-next').addEventListener('click',next);
+// Session en plus : ajoute des nouveaux mots au quota du jour
+function addExtra(n){
+  const k=dkey(new Date());let E={};try{E=JSON.parse(localStorage.getItem('scrab-extra')||'{}')||{}}catch(e){}
+  E={d:k,n:(E.d===k?E.n||0:0)+n};try{localStorage.setItem('scrab-extra',JSON.stringify(E))}catch(e){}
+  queue=[];cur=null;stat();next();
+}
+$('none').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)addExtra(+b.dataset.x)});
+$('gextra').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;addExtra(+b.dataset.x);renderGoal();$('gexmsg').textContent=b.dataset.x+' nouveaux mots ajoutés à ta séance du jour. Va dans « Réviser ».'});
 // ---- indice et chrono ----
 let hintN=0,CHR=0,tmr=null,tEnd=0;
 try{CHR=+localStorage.getItem('scrab-chr')||0}catch(e){}
@@ -618,7 +629,9 @@ function plan(){
   const usable=Math.max(1,left-1);
   const perDay=target?Math.ceil(rest/usable):20;
   const newToday=v.filter(x=>x.s&&x.s>=t0.getTime()).length;
-  const today=Math.max(0,Math.min(unseen,perDay-(target?newToday:0)));
+  // Sessions en plus demandées aujourd'hui (+20, +50, +100 nouveaux mots)
+  let ex=0;try{const E=JSON.parse(localStorage.getItem('scrab-extra')||'{}');if(E.d===dkey(new Date()))ex=E.n||0}catch(e){}
+  const today=Math.max(0,Math.min(unseen,perDay+ex-newToday));
   const due=v.filter(x=>x.s&&x.due<=Date.now()).length;
   const mins=Math.max(1,Math.round((due+today*3)*8/60));
   return {wk,target,done,lastWeek,left,rest,pool,unseen,perDay,today,newToday,due,mins,mon};
@@ -885,7 +898,7 @@ $('b-l5').addEventListener('click',async e=>{
   b.disabled=false;
 });
 // ---- sauvegarde complète ----
-const BK_KEYS=['scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
+const BK_KEYS=['scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
 $('b-save').addEventListener('click',async()=>{
   saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
   for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}
