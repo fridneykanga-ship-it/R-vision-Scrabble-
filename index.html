@@ -379,6 +379,7 @@ function show(t){
 }
 for(const n of['rev','add','goal','list'])$('t-'+n).addEventListener('click',()=>show(n));
 
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadLocal();for(const w in W){const x=W[w];if(!x.s&&(x.ok||x.ko))x.s=x.add||Date.now()}stat();next();
 }
 </script>
