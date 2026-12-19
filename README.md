@@ -1,6 +1,23 @@
 # Scrabble KG
 
-Application personnelle de révision des mots de Scrabble en anagrammes.
+Application personnelle pour réviser les mots du Scrabble (ODS) et compter les points d'une partie. Elle s'utilise sur iPhone depuis l'écran d'accueil et fonctionne hors connexion.
+
+## Fonctions
+
+- **Réviser** : les lettres mélangées sur des jetons, retrouver le mot. Les mots ratés reviennent plus souvent (5 niveaux, révisions espacées). Choix de la longueur (4, 5, 6, 7, 8 lettres ou un mélange) et catégories par terminaison (-IN, -INE, -ATE, -ARE, -IRE, -IR…).
+- **Ajouter** : depuis des captures, des PDF, des fichiers texte ou à la main, sans doublon. Liste prête : mots de 5 lettres (8 059 mots, ODS 9).
+- **Objectif** : objectif de la semaine, plan d'entraînement quotidien, suivi par niveaux.
+- **Mots** : recherche, modification, suppression, sauvegarde et restauration complètes.
+- **Partie** : compteur de points de 2 à 4 joueurs et tableau des 102 jetons.
+
+## Fichiers
+
+- `index.html` : l'application
+- `sw.js` : fonctionnement hors connexion
+- `icon.png` : icône de l'écran d'accueil
+- `mots-5-lettres.txt` : liste des mots de 5 lettres
+
+Les mots et la progression de l'utilisateur restent sur son téléphone : ils ne sont pas dans ce dépôt.
 
 © 2026 KANGA KOUMOU Gloire Fridney (Congo). Tous droits réservés.
 Toute reproduction, même partielle, est interdite sans autorisation écrite de l'auteur. Voir [LICENSE](LICENSE).
