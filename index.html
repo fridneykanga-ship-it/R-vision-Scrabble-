@@ -178,8 +178,12 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <input id="q" placeholder="Chercher un mot" aria-label="Chercher un mot" autocapitalize="characters" autocorrect="off">
 <ul id="words"></ul>
 <h2>Sauvegarde</h2>
-<p class="m" style="color:var(--soft);font-size:15px;margin:0 0 8px">Ta liste reste sur ce téléphone. Pour la garder ailleurs, copie-la et colle-la dans tes Notes. Pour la remettre, colle-la dans « Ajouter ».</p>
-<div class="row"><button class="sec" id="b-copy">Copier ma liste</button></div>
+<p class="m" style="color:var(--soft);font-size:15px;margin:0 0 8px">Tout reste sur ce téléphone. Crée une sauvegarde de temps en temps et garde-la dans Fichiers ou iCloud : elle contient tes mots, tes niveaux, ton objectif, tes catégories et la partie en cours. Tu pourras la restaurer ici ou sur un autre téléphone.</p>
+<div class="row"><button class="pri" id="b-save">Créer une sauvegarde</button><label class="sec" for="restore" style="flex:1 1 120px;min-height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;cursor:pointer">Restaurer une sauvegarde</label></div>
+<input type="file" id="restore" accept=".json,application/json,text/plain" style="position:absolute;opacity:0;width:1px;height:1px">
+<div id="bkmsg" style="margin-top:8px;color:var(--tile);font-weight:600"></div>
+<div id="bkok" hidden style="margin-top:8px"><p class="m" style="color:var(--soft);font-size:15px;margin:0 0 8px" id="bkinfo"></p><div class="row"><button class="pri" id="b-restore">Remplacer par cette sauvegarde</button><button class="sec" id="b-rcancel">Annuler</button></div></div>
+<div class="row"><button class="sec" id="b-copy">Copier seulement la liste des mots</button></div>
 <div id="copymsg" style="margin-top:8px;color:var(--tile);font-weight:600"></div>
 </section>
 <style>
@@ -606,6 +610,35 @@ $('b-l5').addEventListener('click',async e=>{
   catch(x){m.textContent='Pas de connexion : réessaie avec du réseau.'}
   b.disabled=false;
 });
+// ---- sauvegarde complète ----
+const BK_KEYS=['scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game'];
+$('b-save').addEventListener('click',async()=>{
+  saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
+  for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}
+  const d=new Date(),name='Sauvegarde Scrabble KG '+dkey(d)+'.json';
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const m=$('bkmsg');
+  try{
+    const file=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});m.textContent='Sauvegarde prête. Choisis « Enregistrer dans Fichiers » pour la garder.';return}
+  }catch(e){if(e&&e.name==='AbortError'){m.textContent='Sauvegarde annulée.';return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);m.textContent='Sauvegarde créée : « '+name+' ».'}
+  catch(e){m.textContent='Impossible de créer le fichier sur cet appareil.'}
+});
+let pending=null;
+$('restore').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('bkmsg');$('bkok').hidden=true;pending=null;
+  try{const d=JSON.parse(await f.text());if(d.app!=='Scrabble KG'||!d.donnees)throw 0;
+    pending=d;$('bkinfo').textContent='Sauvegarde du '+new Date(d.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+' avec '+(d.mots||0).toLocaleString('fr-FR')+' mots. Elle va remplacer tout ce qui est sur ce téléphone.';
+    $('bkok').hidden=false;m.textContent='';}
+  catch(x){m.textContent='Ce fichier n\'est pas une sauvegarde Scrabble KG.'}
+});
+$('b-rcancel').addEventListener('click',()=>{pending=null;$('bkok').hidden=true});
+$('b-restore').addEventListener('click',()=>{
+  if(!pending)return;
+  try{for(const k of BK_KEYS)localStorage.removeItem(k);localStorage.removeItem('scrab-words');for(const k in pending.donnees)if(BK_KEYS.includes(k))localStorage.setItem(k,String(pending.donnees[k]));location.reload()}
+  catch(e){$('bkmsg').textContent='La restauration a échoué : mémoire du téléphone pleine ?'}
+});
+
 function stat(){
   const v=Object.values(W);let p={due:0,today:0,target:0,done:0};try{p=plan()}catch(e){}
   const n=v.length;
