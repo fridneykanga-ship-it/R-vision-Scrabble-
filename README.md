@@ -1,4 +1,4 @@
-# Révision Scrabble
+# Scrabble KG
 
 Application personnelle de révision des mots de Scrabble en anagrammes.
 
