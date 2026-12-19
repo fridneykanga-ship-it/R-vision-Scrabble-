@@ -71,6 +71,25 @@ section[hidden]{display:none}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
 </style>
 <section id="v-rev">
+<style>
+#cats{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scroll-snap-type:x proximity}
+#cats button{flex:none;min-height:44px;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 14px;scroll-snap-align:start}
+#cats button.on{background:var(--tile);color:var(--tileink);border-color:var(--tile)}
+#cats button small{color:inherit;opacity:.7;font-weight:600;margin-left:4px}
+#catman{margin:4px 0 0;font-size:15px}
+#catman summary{color:var(--soft);cursor:pointer;min-height:44px;display:flex;align-items:center}
+#catman .row input{flex:1 1 120px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px;text-transform:uppercase}
+#catlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#catlist button{min-height:44px;background:transparent;color:var(--soft);border:1px solid var(--line);padding:0 12px}
+#catinfo{font-size:14px;color:var(--soft);margin:2px 0 0}
+</style>
+<div id="cats" role="group" aria-label="Catégorie de révision"></div>
+<p id="catinfo"></p>
+<details id="catman"><summary>Gérer mes catégories</summary>
+<p style="color:var(--soft);margin:6px 0">Une catégorie regroupe les mots de ta liste qui finissent par les mêmes lettres. Elle se remplit toute seule quand tu ajoutes des mots.</p>
+<div class="row"><input id="catin" placeholder="Terminaison, ex. IR" aria-label="Nouvelle terminaison" autocapitalize="characters" autocorrect="off" maxlength="6"><button class="pri" id="b-cat">Créer</button></div>
+<div id="catlist"></div>
+</details>
 <div id="quiz">
 <div id="rack"></div>
 <p id="hint"></p>
@@ -245,6 +264,12 @@ function addWords(list){
 function shuffle(w){let a=[...w];for(let t=0;t<12;t++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.join('')!==w||new Set(a).size<2)break}return a}
 function buildQueue(){
   const now=Date.now(),v=Object.values(W);
+  if(cat){
+    // Mode catégorie : tous les mots qui finissent par la terminaison, ceux à revoir d'abord
+    const c=v.filter(x=>x.w.endsWith(cat)&&x.w.length>cat.length).map(x=>({x,r:Math.random()}));
+    c.sort((a,b)=>(b.x.due<=now)-(a.x.due<=now)||a.x.box-b.x.box||a.r-b.r);
+    queue=c.map(o=>o.x.w).slice(0,30);return;
+  }
   const rev=v.filter(x=>x.s&&x.due<=now).sort((a,b)=>a.box-b.box||a.due-b.due);
   const fresh=v.filter(x=>!x.s).sort((a,b)=>a.add-b.add).slice(0,plan().today);
   queue=[...rev,...fresh].map(x=>x.w).slice(0,30);
@@ -258,20 +283,23 @@ function next(){
   const has=Object.keys(W).length;
   if(!queue.length){
     cur=null;$('quiz').hidden=true;$('none').hidden=false;
+    if(cat){$('none').innerHTML='<strong>Aucun mot en -'+esc(cat)+'</strong>Ajoute des mots qui finissent par '+esc(cat)+' dans « Ajouter », ils arriveront ici tout seuls.';return}
     $('none').innerHTML=has&&Object.values(W).some(x=>!x.s)?'<strong>Séance du jour terminée</strong>Tu as fait tes révisions et tes nouveaux mots du jour. D\'autres mots t\'attendent demain.':has?'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.':'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.';
     return;
   }
   $('quiz').hidden=false;$('none').hidden=true;
   cur=queue.shift();drawRack();
   const n=anag(cur).length;
-  $('hint').textContent=cur.length+' lettres'+(n>1?' · '+n+' mots possibles dans ta liste':'');
+  $('hint').textContent=(cat?'Mot en -'+cat+' · ':'')+cur.length+' lettres'+(n>1?' · '+n+' mots possibles dans ta liste':'');
   if(view==='rev')$('ans').focus({preventScroll:true});
 }
 const anag=w=>{const k=key(w);return Object.keys(W).filter(x=>x.length===w.length&&key(x)===k).sort()};
 function grade(good){
   const x=W[cur];if(!x)return;answered=true;
   const now=Date.now();if(!x.s)x.s=now;logDay();
-  if(good){x.ok++;x.box=Math.min(5,x.box+1);x.due=now+GAP[x.box]*DAY;if(x.box>=4&&!x.m)x.m=now}
+  const wasDue=x.due<=now;
+  // En catégorie, un mot trouvé avant sa date de révision ne monte pas de niveau (sinon il serait validé trop vite)
+  if(good){x.ok++;if(!cat||wasDue){x.box=Math.min(5,x.box+1);x.due=now+GAP[x.box]*DAY;if(x.box>=4&&!x.m)x.m=now}}
   else{x.ko++;x.box=1;x.due=Date.now();queue.splice(Math.min(3,queue.length),0,cur)}
   put(cur);
   const all=anag(cur);
@@ -494,11 +522,27 @@ $('b-pass').addEventListener('click',()=>endTurn({pl:GM.turn,w:'',pts:0,t:0}));
 $('b-undo').addEventListener('click',()=>{if(!GM.h.length)return;const x=GM.h.pop();GM.turn=x.pl;saveGM();resetMove();renderGame()});
 $('b-new').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.sure){delete b.dataset.sure;b.textContent='Nouvelle partie';GM=null;saveGM();resetMove();renderGame()}else{b.dataset.sure=1;b.textContent='Sûr ? Touche encore';setTimeout(()=>{delete b.dataset.sure;b.textContent='Nouvelle partie'},4000)}});
 
+// ---- catégories par terminaison ----
+let cat='',CATS=['IN','INE','ATE','ARE','IRE','IR'];
+try{const c=JSON.parse(localStorage.getItem('scrab-cats')||'null');if(Array.isArray(c))CATS=c;cat=localStorage.getItem('scrab-cat')||''}catch(e){}
+if(cat&&!CATS.includes(cat))cat='';
+const saveCats=()=>{try{localStorage.setItem('scrab-cats',JSON.stringify(CATS));localStorage.setItem('scrab-cat',cat)}catch(e){}};
+const inCat=c=>Object.keys(W).filter(w=>w.endsWith(c)&&w.length>c.length).length;
+function renderCats(){
+  $('cats').innerHTML=`<button data-c="" class="${cat?'':'on'}">Général</button>`+CATS.map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">-${esc(c)}<small>${inCat(c)}</small></button>`).join('');
+  $('catlist').innerHTML=CATS.map(c=>`<button data-x="${esc(c)}" aria-label="Supprimer la catégorie ${esc(c)}">-${esc(c)} ✕</button>`).join('');
+  $('catinfo').textContent=cat?'Entraînement sur les mots en -'+cat+'. Ta révision générale ne change pas.':'Révision générale : tes révisions du jour et tes nouveaux mots.';
+}
+function setCat(c){cat=c;saveCats();queue=[];cur=null;renderCats();next()}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)});
+$('b-cat').addEventListener('click',()=>{const c=norm($('catin').value);if(!c)return;if(!CATS.includes(c))CATS.push(c);$('catin').value='';saveCats();setCat(c)});
+$('catlist').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.x;if(c===undefined)return;CATS=CATS.filter(x=>x!==c);if(cat===c)cat='';saveCats();queue=[];cur=null;renderCats();next()});
+
 function stat(){
   const v=Object.values(W),p=plan();
   $('stat').textContent=v.length?(p.due+p.today)+' pour aujourd\'hui · '+v.length+' mots':'';
 }
-function refresh(){stat();if(view==='list')renderList();if(view==='goal')renderGoal();if(view==='rev'&&!cur)next()}
+function refresh(){stat();renderCats();if(view==='list')renderList();if(view==='goal')renderGoal();if(view==='rev'&&!cur)next()}
 
 function show(t){
   view=t;for(const n of['rev','add','goal','list','game']){$('v-'+n).hidden=n!==t;$('t-'+n).setAttribute('aria-selected',n===t)}
@@ -510,7 +554,7 @@ function show(t){
 for(const n of['rev','add','goal','list','game'])$('t-'+n).addEventListener('click',()=>show(n));
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-loadLocal();for(const w in W){const x=W[w];if(!x.s&&(x.ok||x.ko))x.s=x.add||Date.now()}stat();next();
+loadLocal();renderCats();for(const w in W){const x=W[w];if(!x.s&&(x.ok||x.ko))x.s=x.add||Date.now()}stat();next();
 }
 </script>
 
