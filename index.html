@@ -27,9 +27,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 <style>
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 6px;max-width:720px;margin:auto}
-h1{font-size:22px;margin:0;font-weight:800}
-#stat{font-size:14px;color:var(--soft)}
-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 16px;max-width:720px;margin:auto}
+h1{font-size:22px;margin:0;font-weight:800;white-space:nowrap}
+#stat{font-size:13px;color:var(--soft);text-align:end}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 16px;max-width:720px;margin:auto}
 nav button{white-space:nowrap;padding:0 8px;font-size:15px;background:transparent;color:var(--soft);border:2px solid var(--line)}
 nav button[aria-selected=true]{background:var(--tile);color:var(--tileink);border-color:var(--tile)}
 main{max-width:720px;margin:auto;padding:8px 16px 40px}
@@ -39,7 +39,8 @@ section[hidden]{display:none}
 <nav role="tablist">
 <button id="t-rev" role="tab" aria-selected="true">Réviser</button>
 <button id="t-add" role="tab" aria-selected="false">Ajouter</button>
-<button id="t-list" role="tab" aria-selected="false">Mes mots</button>
+<button id="t-goal" role="tab" aria-selected="false">Objectif</button>
+<button id="t-list" role="tab" aria-selected="false">Mots</button>
 </nav>
 <main>
 
@@ -72,7 +73,7 @@ section[hidden]{display:none}
 </section>
 
 <style>
-#v-add h2,#v-list h2{font-size:20px;margin:18px 0 6px}
+#v-add h2,#v-list h2,#v-goal h2{font-size:20px;margin:18px 0 6px}
 #v-add p{color:var(--soft);margin:0 0 12px;font-size:15px}
 .drop{display:flex;align-items:center;justify-content:center;min-height:96px;border:2px dashed var(--tile);border-radius:14px;color:var(--tile);font-weight:600;cursor:pointer;text-align:center;padding:12px}
 #pick{position:absolute;opacity:0;width:1px;height:1px}
@@ -104,6 +105,40 @@ section[hidden]{display:none}
 #words .m{font-size:13px;color:var(--soft)}
 #words button{min-height:44px;background:transparent;color:var(--soft);border:1px solid var(--line);padding:0 12px}
 </style>
+<style>
+#v-goal p{color:var(--soft);margin:0 0 10px;font-size:15px}
+.big{font:800 clamp(40px,12vw,64px)/1 Archivo,sans-serif;margin:6px 0}
+.big small{font-size:18px;font-weight:600;color:var(--soft)}
+.bar{height:14px;background:var(--card);border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--tile);border-radius:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chips button{flex:1 1 70px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.chips button.on{background:var(--tile);color:var(--tileink);border-color:var(--tile)}
+#gn{flex:1 1 90px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
+.plan{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0}
+.plan b{color:var(--tile)}
+.plan ul{margin:8px 0 0;padding-left:20px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0}
+.days div{text-align:center;font-size:12px;color:var(--soft);background:var(--card);border-radius:8px;padding:6px 0}
+.days div b{display:block;font-size:16px;color:var(--ink)}
+.days .today{outline:2px solid var(--tile)}
+.lv{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.lv .bar{margin:0}
+.lv span:last-child{text-align:end;font-weight:600}
+</style>
+<section id="v-goal" hidden>
+<h2>Objectif de la semaine</h2>
+<div id="gstat"></div>
+<div class="plan" id="gplan"></div>
+<div class="days" id="gdays"></div>
+<h2>Fixer mon objectif</h2>
+<p id="gsugg"></p>
+<div class="chips" id="gchips"></div>
+<div class="row"><input id="gn" type="number" inputmode="numeric" min="5" max="1000" placeholder="Autre nombre" aria-label="Nombre de mots"><button class="pri" id="b-goal">Valider l'objectif</button></div>
+<h2>Mes niveaux</h2>
+<p>Un mot monte d'un niveau chaque fois que tu le trouves, au bon moment. Il redescend au niveau 1 si tu le rates. Un mot compte comme <b>retenu</b> à partir du niveau 4.</p>
+<div id="glv"></div>
+</section>
 <section id="v-list" hidden>
 <h2>Mes mots</h2>
 <div id="boxes"></div>
@@ -141,8 +176,10 @@ function addWords(list){
 // ---- révision ----
 function shuffle(w){let a=[...w];for(let t=0;t<12;t++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.join('')!==w||new Set(a).size<2)break}return a}
 function buildQueue(){
-  const now=Date.now();
-  queue=Object.values(W).filter(x=>x.due<=now).sort((a,b)=>a.box-b.box||a.due-b.due).map(x=>x.w).slice(0,25);
+  const now=Date.now(),v=Object.values(W);
+  const rev=v.filter(x=>x.s&&x.due<=now).sort((a,b)=>a.box-b.box||a.due-b.due);
+  const fresh=v.filter(x=>!x.s).sort((a,b)=>a.add-b.add).slice(0,plan().today);
+  queue=[...rev,...fresh].map(x=>x.w).slice(0,30);
 }
 function drawRack(){
   $('rack').innerHTML=shuffle(cur).map(c=>`<div class="tl">${c}<small>${PTS[c]||''}</small></div>`).join('');
@@ -153,7 +190,7 @@ function next(){
   const has=Object.keys(W).length;
   if(!queue.length){
     cur=null;$('quiz').hidden=true;$('none').hidden=false;
-    $('none').innerHTML=has?'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.':'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.';
+    $('none').innerHTML=has&&Object.values(W).some(x=>!x.s)?'<strong>Séance du jour terminée</strong>Tu as fait tes révisions et tes nouveaux mots du jour. D\'autres mots t\'attendent demain.':has?'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.':'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.';
     return;
   }
   $('quiz').hidden=false;$('none').hidden=true;
@@ -165,7 +202,8 @@ function next(){
 const anag=w=>{const k=key(w);return Object.keys(W).filter(x=>x.length===w.length&&key(x)===k).sort()};
 function grade(good){
   const x=W[cur];if(!x)return;answered=true;
-  if(good){x.ok++;x.box=Math.min(5,x.box+1);x.due=Date.now()+GAP[x.box]*DAY}
+  const now=Date.now();if(!x.s)x.s=now;logDay();
+  if(good){x.ok++;x.box=Math.min(5,x.box+1);x.due=now+GAP[x.box]*DAY;if(x.box>=4&&!x.m)x.m=now}
   else{x.ko++;x.box=1;x.due=Date.now();queue.splice(Math.min(3,queue.length),0,cur)}
   put(cur);
   const all=anag(cur);
@@ -270,20 +308,78 @@ $('b-copy').addEventListener('click',async()=>{const t=Object.keys(W).sort().joi
 $('words').addEventListener('click',e=>{const w=e.target.dataset?.del;if(!w)return;
   if(e.target.dataset.sure){del(w);refresh()}else{e.target.dataset.sure=1;e.target.textContent='Sûr ?'}});
 
-function stat(){
-  const v=Object.values(W),now=Date.now();
-  $('stat').textContent=v.length?v.filter(x=>x.due<=now).length+' à réviser · '+v.length+' mots':'';
+
+// ---- objectifs ----
+const LV=['À apprendre','Vu','En cours','Retenu','Maîtrisé'];
+let G={},P={};
+try{G=JSON.parse(localStorage.getItem('scrab-goal')||'{}')||{};P=JSON.parse(localStorage.getItem('scrab-days')||'{}')||{}}catch(e){}
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function monday(){const d=new Date();const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function saveG(){try{localStorage.setItem('scrab-goal',JSON.stringify(G));localStorage.setItem('scrab-days',JSON.stringify(P))}catch(e){}}
+function logDay(){const k=dkey(new Date());P[k]=(P[k]||0)+1;const ks=Object.keys(P).sort();while(ks.length>21)delete P[ks.shift()];saveG()}
+function plan(){
+  const mon=monday(),start=mon.getTime(),wk=dkey(mon),v=Object.values(W);
+  const t0=new Date();t0.setHours(0,0,0,0);
+  const target=G.wk===wk?G.n:0;
+  const done=v.filter(x=>x.m&&x.m>=start).length;
+  const lastWeek=v.filter(x=>x.m&&x.m>=start-7*DAY&&x.m<start).length;
+  const left=7-((new Date().getDay()+6)%7); // jours restants, aujourd'hui compris
+  const rest=Math.max(0,target-done);
+  const pool=v.filter(x=>x.box<4).length, unseen=v.filter(x=>!x.s).length;
+  // un mot met au moins 2 jours pour arriver au niveau 4 : le dernier jour ne sert qu'à réviser
+  const usable=Math.max(1,left-1);
+  const perDay=target?Math.ceil(rest/usable):20;
+  const newToday=v.filter(x=>x.s&&x.s>=t0.getTime()).length;
+  const today=Math.max(0,Math.min(unseen,perDay-(target?newToday:0)));
+  const due=v.filter(x=>x.s&&x.due<=Date.now()).length;
+  const mins=Math.max(1,Math.round((due+today*3)*8/60));
+  return {wk,target,done,lastWeek,left,rest,pool,unseen,perDay,today,newToday,due,mins,mon};
 }
-function refresh(){stat();if(view==='list')renderList();if(view==='rev'&&!cur)next()}
+function renderGoal(){
+  const p=plan(),v=Object.values(W);
+  if(p.target){
+    const pc=Math.min(100,Math.round(p.done/p.target*100));
+    $('gstat').innerHTML=`<div class="big">${p.done}<small> / ${p.target} mots retenus</small></div><div class="bar"><i style="width:${pc}%"></i></div><p>${p.rest?`Encore ${p.rest} mot${p.rest>1?'s':''} · ${p.left} jour${p.left>1?'s':''} restant${p.left>1?'s':''} cette semaine`:'Objectif atteint, bravo ! Tu peux le relever.'}</p>`;
+    let tips=[];
+    if(p.rest){
+      tips.push(`<li>Apprends <b>${p.perDay} nouveaux mots par jour</b>${p.newToday?` (déjà ${Math.min(p.newToday,p.perDay)} aujourd'hui)`:''}.</li>`);
+      tips.push(`<li>Fais <b>toutes tes révisions chaque jour</b> : c'est ce qui fait monter les mots au niveau 4.</li>`);
+      if(p.left<=2)tips.push(`<li>Fin de semaine : concentre-toi sur les révisions, ce sont elles qui valident les mots.</li>`);
+      if(p.pool<p.rest)tips.push(`<li>Ta liste n'a que ${p.pool} mot${p.pool>1?'s':''} pas encore retenu${p.pool>1?'s':''} : <b>ajoute au moins ${p.rest-p.pool} mots</b>.</li>`);
+    }
+    $('gplan').innerHTML=`<div>Aujourd'hui : <b>${p.today} nouveau${p.today>1?'x':''} mot${p.today>1?'s':''}</b> et <b>${p.due} révision${p.due>1?'s':''}</b>, environ ${p.mins} min.</div>`+(tips.length?`<ul>${tips.join('')}</ul>`:'');
+  }else{
+    $('gstat').innerHTML='<p>Pas encore d\'objectif cette semaine. Choisis-en un ci-dessous : l\'appli calcule ton entraînement de chaque jour.</p>';
+    $('gplan').innerHTML=`<div>Sans objectif, l'appli te propose <b>20 nouveaux mots par jour</b> en plus de tes révisions.</div>`;
+  }
+  const d=new Date(p.mon),tk=dkey(new Date()),names=['L','M','M','J','V','S','D'];
+  $('gdays').innerHTML=names.map((n,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);const k=dkey(x);return `<div class="${k===tk?'today':''}"><b>${P[k]?'✓':'·'}</b>${n}${P[k]?' '+P[k]:''}</div>`}).join('');
+  const sugg=Math.max(20,Math.min(200,Math.round(((p.lastWeek||40)*1.2)/10)*10));
+  $('gsugg').textContent=p.lastWeek?`La semaine dernière, tu as retenu ${p.lastWeek} mots. Je te propose ${sugg} mots cette semaine.`:`Je te propose ${sugg} mots pour commencer. C'est un bon rythme sans y passer des heures.`;
+  const opts=[...new Set([sugg,30,50,100])].sort((a,b)=>a-b);
+  $('gchips').innerHTML=opts.map(n=>`<button data-n="${n}" class="${p.target===n?'on':''}">${n}${n===sugg?' ★':''}</button>`).join('');
+  const c=[1,2,3,4,5].map(b=>v.filter(x=>x.box===b).length),mx=Math.max(1,...c);
+  $('glv').innerHTML=c.map((n,i)=>`<div class="lv"><span>${i+1}. ${LV[i]}</span><div class="bar"><i style="width:${n/mx*100}%"></i></div><span>${n}</span></div>`).join('');
+}
+function setGoal(n){n=Math.round(+n);if(!(n>=5&&n<=1000))return;G={wk:plan().wk,n};saveG();queue=[];renderGoal();stat()}
+$('gchips').addEventListener('click',e=>{const n=e.target.closest('button')?.dataset.n;if(n)setGoal(n)});
+$('b-goal').addEventListener('click',()=>{setGoal($('gn').value);$('gn').value=''});
+
+function stat(){
+  const v=Object.values(W),p=plan();
+  $('stat').textContent=v.length?(p.due+p.today)+' pour aujourd\'hui · '+v.length+' mots':'';
+}
+function refresh(){stat();if(view==='list')renderList();if(view==='goal')renderGoal();if(view==='rev'&&!cur)next()}
 
 function show(t){
-  view=t;for(const n of['rev','add','list']){$('v-'+n).hidden=n!==t;$('t-'+n).setAttribute('aria-selected',n===t)}
+  view=t;for(const n of['rev','add','goal','list']){$('v-'+n).hidden=n!==t;$('t-'+n).setAttribute('aria-selected',n===t)}
   if(t==='list')renderList();
+  if(t==='goal')renderGoal();
   if(t==='rev'){if(!cur||answered){queue=[];next()}}
 }
-for(const n of['rev','add','list'])$('t-'+n).addEventListener('click',()=>show(n));
+for(const n of['rev','add','goal','list'])$('t-'+n).addEventListener('click',()=>show(n));
 
-loadLocal();stat();next();
+loadLocal();for(const w in W){const x=W[w];if(!x.s&&(x.ok||x.ko))x.s=x.add||Date.now()}stat();next();
 }
 </script>
 
