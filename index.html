@@ -81,10 +81,10 @@ section[hidden]{display:none}
 #addmsg{margin-top:10px;font-weight:600;color:var(--tile)}
 </style>
 <section id="v-add" hidden>
-<h2>Depuis des captures</h2>
-<p>Choisis une ou plusieurs captures de l'ODS dans Photos. L'appli relève les mots écrits en majuscules. Vérifie-les avant d'ajouter : la lecture peut se tromper sur une lettre.</p>
-<label class="drop" for="pick">Choisir des captures</label>
-<input type="file" id="pick" accept="image/*" multiple>
+<h2>Depuis des captures ou des PDF</h2>
+<p>Choisis des captures ou des photos dans Photos, ou des PDF dans Fichiers. L'appli relève les mots écrits en majuscules, comme dans l'ODS. Vérifie-les avant d'ajouter : la lecture d'une image peut se tromper sur une lettre.</p>
+<label class="drop" for="pick">Choisir des images ou des PDF</label>
+<input type="file" id="pick" accept="image/*,application/pdf,.pdf" multiple>
 <div id="ocrmsg"></div>
 <h2>Mots à ajouter</h2>
 <p>Un mot par ligne, ou séparés par des espaces.</p>
@@ -199,27 +199,60 @@ async function shrink(file){
   const c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
 }
-let tess=null;
-function loadTess(){return tess||(tess=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>{tess=null;ko()};document.head.appendChild(sc)}))}
+let tess=null,pdfjs=null;
+const addScript=src=>new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
+function loadTess(){return tess||(tess=addScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js').then(()=>window.Tesseract,e=>{tess=null;throw e}))}
+function loadPdf(){return pdfjs||(pdfjs=addScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(()=>{const p=window.pdfjsLib;p.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return p},e=>{pdfjs=null;throw e}))}
+// Garde les mots en MAJUSCULES (comme dans l'ODS) ; s'il n'y en a presque pas, garde tous les mots
+function pick(text){
+  const toks=(text||'').split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).filter(t=>t.length>1);
+  const up=toks.filter(t=>t===t.toUpperCase()&&/[A-Z]/.test(norm(t)));
+  return (up.length>=3?up:toks).map(norm).filter(w=>w.length>1&&w.length<16);
+}
+const MAXP=40;
 $('pick').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';if(!files.length)return;
-  const msg=$('ocrmsg');msg.textContent='Préparation de la lecture… (la première fois, ça peut prendre une minute)';
-  let T;try{T=await loadTess()}catch(x){msg.textContent='Pas de connexion pour lire les captures. Tape les mots dans la case.';return}
-  const found=[];
-  let worker;try{worker=await T.createWorker('fra',1,{logger:m=>{if(m.status==='recognizing text')msg.textContent='Lecture… '+Math.round(m.progress*100)+' %'}})}catch(x){msg.textContent='La lecture n\'a pas pu démarrer. Tape les mots dans la case.';return}
-  for(let i=0;i<files.length;i++){
-    msg.textContent='Lecture de la capture '+(i+1)+' sur '+files.length+'…';
-    try{
-      const blob=await shrink(files[i]);
-      const r=await worker.recognize(blob);
-      // Dans l'ODS, les mots du jeu sont écrits en MAJUSCULES : on garde ceux-là
-      (r.data.text||'').split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).forEach(t=>{if(t.length>1&&t===t.toUpperCase()&&/[A-Z]/.test(norm(t))){const w=norm(t);if(w.length>1&&w.length<16)found.push(w)}});
-    }catch(x){}
+  const msg=$('ocrmsg');msg.textContent='Préparation de la lecture…';
+  const found=[];let worker=null,fail=false;
+  async function ocr(img){
+    if(!worker){
+      msg.textContent='Préparation de la lecture d\'image… (la première fois, ça peut prendre une minute)';
+      const T=await loadTess();
+      worker=await T.createWorker('fra',1,{logger:m=>{if(m.status==='recognizing text')msg.textContent=lbl+' '+Math.round(m.progress*100)+' %'}});
+    }
+    const r=await worker.recognize(img);return r.data.text||'';
   }
-  try{await worker.terminate()}catch(x){}
+  let lbl='';
+  for(let i=0;i<files.length;i++){
+    const f=files[i],tag=files.length>1?' ('+(i+1)+'/'+files.length+')':'';
+    try{
+      if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+        const P=await loadPdf();
+        const doc=await P.getDocument({data:await f.arrayBuffer()}).promise;
+        const n=Math.min(doc.numPages,MAXP);
+        for(let p=1;p<=n;p++){
+          lbl='Lecture du PDF'+tag+', page '+p+' sur '+n+'…';msg.textContent=lbl;
+          const page=await doc.getPage(p);
+          const tc=await page.getTextContent();
+          const text=tc.items.map(t=>t.str).join(' ');
+          if(text.replace(/\s/g,'').length>20){found.push(...pick(text));continue}
+          // PDF scanné : on lit la page comme une image
+          const vp=page.getViewport({scale:2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+          await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+          found.push(...pick(await ocr(c)));
+        }
+        if(doc.numPages>MAXP)msg.textContent='Seules les '+MAXP+' premières pages ont été lues.';
+      }else{
+        lbl='Lecture de l\'image'+tag+'…';msg.textContent=lbl;
+        found.push(...pick(await ocr(await shrink(f))));
+      }
+    }catch(x){fail=true}
+  }
+  if(worker)try{await worker.terminate()}catch(x){}
+  if(fail&&!found.length){msg.textContent='Lecture impossible (connexion ou fichier illisible). Tape les mots dans la case.';return}
   const uniq=[...new Set(found)];
   const fresh=uniq.filter(w=>!W[w]);
-  msg.textContent=uniq.length?uniq.length+' mot'+(uniq.length>1?'s':'')+' lu'+(uniq.length>1?'s':'')+(fresh.length<uniq.length?', dont '+(uniq.length-fresh.length)+' déjà dans ta liste':'')+'. Vérifie, corrige ou efface les erreurs, puis touche « Ajouter ».':'Aucun mot en majuscules trouvé sur ces captures.';
+  msg.textContent=uniq.length?uniq.length+' mot'+(uniq.length>1?'s':'')+' lu'+(uniq.length>1?'s':'')+(fresh.length<uniq.length?', dont '+(uniq.length-fresh.length)+' déjà dans ta liste':'')+'. Vérifie, corrige ou efface les erreurs, puis touche « Ajouter ».':'Aucun mot trouvé dans ces fichiers.';
   if(fresh.length){const t=$('txt');t.value=(t.value.trim()?t.value.trim()+'\n':'')+fresh.join('\n')}
 });
 
