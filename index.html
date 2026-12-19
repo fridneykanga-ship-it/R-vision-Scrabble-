@@ -299,7 +299,10 @@ b.in{text-decoration:underline 2px var(--tile);text-underline-offset:3px}
 .rate span:last-child{text-align:end;font-weight:600}
 </style>
 <section id="v-goal" hidden>
+<h2>Aujourd'hui</h2>
+<div class="kpis" id="gtoday"></div>
 <h2>Objectif de la semaine</h2>
+<p>Le nombre de nouveaux mots à étudier d'ici dimanche. Ensuite, c'est en les retrouvant les jours suivants qu'ils passent « Retenu », puis « Maîtrisé ».</p>
 <div id="gstat"></div>
 <div class="plan" id="gplan"></div>
 <p style="margin:4px 0 6px">Envie d'en faire plus aujourd'hui ? Ajoute une session de nouveaux mots :</p>
@@ -313,7 +316,8 @@ b.in{text-decoration:underline 2px var(--tile);text-underline-offset:3px}
 <h2>Mes statistiques</h2>
 <div id="gst"></div>
 <h2>Mes niveaux</h2>
-<p>Un mot monte d'un niveau chaque fois que tu le trouves, au bon moment. Il redescend au niveau 1 si tu le rates. Un mot compte comme <b>retenu</b> à partir du niveau 4.</p>
+<p>Un mot monte d'un niveau chaque fois que tu le trouves le jour où il revient (sans indice). Si tu le rates, il redescend au niveau 1.</p>
+<p>1 À apprendre → <b>2 Vu</b> : trouvé une 1re fois → <b>3 En cours</b> : retrouvé le lendemain → <b>4 Retenu</b> : retrouvé 3 jours après → <b>5 Maîtrisé</b> : retrouvé 7 jours après.</p>
 <div id="glv"></div>
 </section>
 <section id="v-list" hidden>
@@ -694,44 +698,48 @@ function plan(){
   const mon=monday(),start=mon.getTime(),wk=dkey(mon),v=Object.values(W);
   const t0=new Date();t0.setHours(0,0,0,0);
   const target=G.wk===wk?G.n:0;
-  const done=v.filter(x=>x.m&&x.m>=start).length;
-  const lastWeek=v.filter(x=>x.m&&x.m>=start-7*DAY&&x.m<start).length;
+  // Objectif de la semaine = nouveaux mots étudiés depuis lundi (ils passent ensuite « retenus » au fil des révisions)
+  const done=v.filter(x=>x.s&&x.s>=start).length;
+  const kept=v.filter(x=>x.m&&x.m>=start).length;
+  const lastWeek=v.filter(x=>x.s&&x.s>=start-7*DAY&&x.s<start).length;
   const left=7-((new Date().getDay()+6)%7); // jours restants, aujourd'hui compris
   const rest=Math.max(0,target-done);
   const pool=v.filter(x=>x.box<4).length, unseen=v.filter(x=>!x.s).length;
-  // un mot met au moins 2 jours pour arriver au niveau 4 : le dernier jour ne sert qu'à réviser
-  const usable=Math.max(1,left-1);
-  const perDay=target?Math.ceil(rest/usable):20;
   const newToday=v.filter(x=>x.s&&x.s>=t0.getTime()).length;
+  // Quota du jour calculé sur ce qui restait ce matin, réparti sur les jours restants
+  const perDay=target?Math.ceil(Math.max(0,target-(done-newToday))/left):20;
   // Sessions en plus demandées aujourd'hui (+20, +50, +100 nouveaux mots)
   let ex=0;try{const E=JSON.parse(localStorage.getItem('scrab-extra')||'{}');if(E.d===dkey(new Date()))ex=E.n||0}catch(e){}
   const today=Math.max(0,Math.min(unseen,perDay+ex-newToday));
   const due=v.filter(x=>x.s&&x.due<=Date.now()).length;
   const mins=Math.max(1,Math.round((due+today*3)*8/60));
-  return {wk,target,done,lastWeek,left,rest,pool,unseen,perDay,today,newToday,due,mins,mon};
+  return {wk,target,done,kept,lastWeek,left,rest,pool,unseen,perDay,today,newToday,due,mins,mon};
 }
 function renderGoal(){
   try{renderStats()}catch(e){}
   const p=plan(),v=Object.values(W);
   if(p.target){
     const pc=Math.min(100,Math.round(p.done/p.target*100));
-    $('gstat').innerHTML=`<div class="big">${p.done}<small> / ${p.target} mots retenus</small></div><div class="bar"><i style="width:${pc}%"></i></div><p>${p.rest?`Encore ${p.rest} mot${p.rest>1?'s':''} · ${p.left} jour${p.left>1?'s':''} restant${p.left>1?'s':''} cette semaine`:'Objectif atteint, bravo ! Tu peux le relever.'}</p>`;
+    $('gstat').innerHTML=`<div class="big">${p.done}<small> / ${p.target} mots étudiés</small></div><div class="bar"><i style="width:${pc}%"></i></div><p>${p.rest?`Encore ${p.rest} mot${p.rest>1?'s':''} · ${p.left} jour${p.left>1?'s':''} restant${p.left>1?'s':''} cette semaine`:'Objectif atteint, bravo ! Tu peux le relever.'}<br>Retenus cette semaine : <b style="color:var(--ink)">${p.kept}</b></p>`;
     let tips=[];
     if(p.rest){
-      tips.push(`<li>Apprends <b>${p.perDay} nouveaux mots par jour</b>${p.newToday?` (déjà ${Math.min(p.newToday,p.perDay)} aujourd'hui)`:''}.</li>`);
-      tips.push(`<li>Fais <b>toutes tes révisions chaque jour</b> : c'est ce qui fait monter les mots au niveau 4.</li>`);
-      if(p.left<=2)tips.push(`<li>Fin de semaine : concentre-toi sur les révisions, ce sont elles qui valident les mots.</li>`);
-      if(p.pool<p.rest)tips.push(`<li>Ta liste n'a que ${p.pool} mot${p.pool>1?'s':''} pas encore retenu${p.pool>1?'s':''} : <b>ajoute au moins ${p.rest-p.pool} mots</b>.</li>`);
+      tips.push(`<li>Étudie <b>${p.perDay} nouveaux mots par jour</b>${p.newToday?` (déjà ${p.newToday} aujourd'hui)`:''}.</li>`);
+      if(p.unseen<p.rest)tips.push(`<li>Ta liste n'a plus que ${p.unseen} mot${p.unseen>1?'s':''} jamais vu${p.unseen>1?'s':''} : <b>ajoute au moins ${p.rest-p.unseen} mots</b>.</li>`);
+    }
+    {
+      tips.push(`<li>Fais <b>tes révisions chaque jour</b> : ce sont elles qui font passer tes mots en « Retenu » puis « Maîtrisé ».</li>`);
     }
     $('gplan').innerHTML=`<div>Aujourd'hui : <b>${p.today} nouveau${p.today>1?'x':''} mot${p.today>1?'s':''}</b> et <b>${p.due} révision${p.due>1?'s':''}</b>, environ ${p.mins} min.</div>`+(tips.length?`<ul>${tips.join('')}</ul>`:'');
   }else{
     $('gstat').innerHTML='<p>Pas encore d\'objectif cette semaine. Choisis-en un ci-dessous : l\'appli calcule ton entraînement de chaque jour.</p>';
     $('gplan').innerHTML=`<div>Sans objectif, l'appli te propose <b>20 nouveaux mots par jour</b> en plus de tes révisions.</div>`;
   }
+  const t0=today0();
+  $('gtoday').innerHTML=`<div><b>${v.filter(x=>(x.l||0)>=t0).length}</b>mots étudiés</div><div><b>${p.newToday}</b>nouveaux</div><div><b>${v.filter(x=>(x.m||0)>=t0).length}</b>retenus</div>`;
   const d=new Date(p.mon),tk=dkey(new Date()),names=['L','M','M','J','V','S','D'];
-  $('gdays').innerHTML=names.map((n,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);const k=dkey(x);return `<div class="${k===tk?'today':''}"><b>${P[k]?'✓':'·'}</b>${n}${P[k]?' '+P[k]:''}</div>`}).join('');
+  $('gdays').innerHTML=names.map((n,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);const a=x.getTime(),k=dkey(x),c=v.filter(w=>w.s&&w.s>=a&&w.s<a+DAY).length;return `<div class="${k===tk?'today':''}"><b>${c||(P[k]?'✓':'·')}</b>${n}</div>`}).join('')+'<p style="grid-column:1/-1;margin:2px 0 0;font-size:13px">Nouveaux mots étudiés chaque jour de la semaine.</p>';
   const sugg=Math.max(20,Math.min(200,Math.round(((p.lastWeek||40)*1.2)/10)*10));
-  $('gsugg').textContent=p.lastWeek?`La semaine dernière, tu as retenu ${p.lastWeek} mots. Je te propose ${sugg} mots cette semaine.`:`Je te propose ${sugg} mots pour commencer. C'est un bon rythme sans y passer des heures.`;
+  $('gsugg').textContent=p.lastWeek?`La semaine dernière, tu as étudié ${p.lastWeek} nouveaux mots. Je te propose ${sugg} mots cette semaine.`:`Je te propose ${sugg} mots pour commencer. C'est un bon rythme sans y passer des heures.`;
   const opts=[...new Set([sugg,30,50,100])].sort((a,b)=>a-b);
   $('gchips').innerHTML=opts.map(n=>`<button data-n="${n}" class="${p.target===n?'on':''}">${n}${n===sugg?' ★':''}</button>`).join('');
   const c=[1,2,3,4,5].map(b=>v.filter(x=>x.box===b).length),mx=Math.max(1,...c);
