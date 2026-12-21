@@ -80,8 +80,8 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 </style>
 <section id="v-rev">
 <style>
-#modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border-radius:14px;padding:4px;margin:6px 0 8px}
-#modes button{min-height:40px;padding:0 2px;border-radius:10px;background:transparent;color:var(--soft);font-size:13px;white-space:nowrap}
+#modes{display:grid;grid-template-columns:repeat(5,auto);gap:4px;background:var(--card);border-radius:14px;padding:4px;margin:6px 0 8px}
+#modes button{min-height:40px;padding:0 2px;border-radius:10px;background:transparent;color:var(--soft);font-size:12.5px;white-space:nowrap}
 #modes button.on{background:var(--tile);color:var(--tileink)}
 #ainfo{color:var(--soft);font-size:14px;margin:4px 0 0}
 #arack{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:24px 0 10px;min-height:60px}
@@ -117,6 +117,37 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #objs button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 #objs button.on{background:var(--ink);color:var(--bg);box-shadow:none}
 #objinfo{margin:0 0 4px;font-size:14px;color:var(--soft)}
+#learn .box{background:var(--card);border-radius:16px;padding:18px 16px;margin:18px 0 8px;text-align:center}
+#learn h3{margin:0 0 4px;font:800 20px Archivo,sans-serif}
+#learn p{margin:0 0 8px;font-size:15px;color:var(--soft)}
+#learn .endl{margin:12px 0 0}
+#learn .chips{margin:6px 0;gap:6px}
+#learn .chips button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+#learn .chips button.on{background:var(--ink);color:var(--bg);box-shadow:none}
+#lans{width:100%;box-sizing:border-box;font-size:22px;text-align:center;text-transform:uppercase;padding:12px;border:0;border-radius:12px;background:var(--bg);color:var(--ink)}
+#learn #lmsg2{min-height:24px;font-weight:600;margin:14px 0 4px;color:var(--tile)}
+.wl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
+.wl b{background:var(--tile);color:var(--tileink);border-radius:8px;padding:4px 10px;font:700 17px 'Roboto Slab',serif;letter-spacing:1px}
+.wl.no b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--red)}
+.wl.mini .tl{width:36px;height:36px;font-size:20px}
+.lsc{font:800 44px/1.1 'Roboto Slab',serif;color:var(--tile);margin:4px 0}
+#show{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 42%,#1a6a53 0,#0f4d3c 45%,#082a21 100%);color:var(--ink);overflow:hidden;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+#show[hidden]{display:none}
+#shtop{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:15px;color:#b9d6c9;font-variant-numeric:tabular-nums}
+#shbar{height:5px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:10px;overflow:hidden}
+#shbar i{display:block;height:100%;width:100%;background:var(--tile);transform-origin:left}
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+#shw{display:flex;justify-content:center;gap:var(--g,6px)}
+#shw .tl{width:var(--s);height:var(--s);font-size:calc(var(--s)*.58);border-radius:calc(var(--s)*.14);box-shadow:0 5px 0 #b89a5c,0 16px 26px rgba(0,0,0,.35);animation:tin var(--d) cubic-bezier(.18,1.25,.4,1) var(--w) both}
+#shw.out .tl{animation:tout var(--o) ease-in var(--w) both}
+#shsub{margin-top:26px;font-size:16px;color:#b9d6c9;animation:fin .5s ease .35s both;min-height:24px}
+#shcount{font:800 110px/1 'Roboto Slab',serif;color:var(--tile);animation:pop .8s ease both}
+#show.pause .tl,#show.pause #shcount{animation-play-state:paused!important}
+#shbtn{display:flex;gap:10px}#shbtn button{flex:1;background:rgba(255,255,255,.1);color:var(--ink)}
+@keyframes tin{from{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(var(--z))}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0;transform:translate(var(--ox),var(--oy)) rotate(var(--or)) scale(.7)}}
+@keyframes fin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(1.7)}35%{opacity:1;transform:scale(1)}100%{opacity:.25;transform:scale(.85)}}
 #ends{display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:max-content}
 #ends button{min-height:40px;padding:0 11px}
 #srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}
@@ -132,7 +163,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #sesbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;font-size:14px;color:var(--soft)}
 #sesbar button{min-height:40px;padding:0 14px;font-size:14px;background:var(--card);color:#ffb7ab}
 </style>
-<div id="modes" role="tablist" aria-label="Mode d'entraînement"><button data-m="classic">Classique</button><button data-m="plus1">Rallonge</button><button data-m="all">Anagrammes</button><button data-m="sprint">Sprint</button></div>
+<div id="modes" role="tablist" aria-label="Mode d'entraînement"><button data-m="learn">Apprendre</button><button data-m="classic">Classique</button><button data-m="plus1">Rallonge</button><button data-m="all">Anagrammes</button><button data-m="sprint">Sprint</button></div>
 <div id="lens" role="group" aria-label="Longueur des mots"></div>
 <div id="classicbar">
 <div id="cats" role="group" aria-label="Catégorie de révision"></div>
@@ -146,6 +177,8 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <div id="catlist"></div>
 </details>
 </div>
+<div id="learn" hidden></div>
+<div id="show" hidden role="dialog" aria-label="Diaporama de mots"><div id="shtop"><span id="shn"></span><span id="sht"></span></div><div id="shbar"><i></i></div><div id="stage" aria-live="polite"></div><div id="shbtn"><button id="b-shp">Pause</button><button id="b-shx">Quitter</button></div></div>
 <div id="start" hidden><div class="stt">Prêt quand tu veux</div><p id="startinfo"></p><div id="objbox"><p class="endl">Objectif du jour</p><div class="chips" id="objs"><button data-n="20">20</button><button data-n="50">50</button><button data-n="100">100</button><button data-n="0">Sans limite</button></div><p id="objinfo"></p></div><div class="row"><button class="pri" id="b-go">Commencer la session</button></div><p id="startmsg"></p></div>
 <div id="sesbar" hidden><span id="sesinfo"></span><button id="b-stop">Arrêter la session</button></div>
 <div id="quiz" hidden>
@@ -860,7 +893,7 @@ const prCount=k=>Object.values(W).filter(x=>PR[k].f(x)&&lenOk(x.w)).length;
 
 // ---- modes : Classique, Rallonge (tirage + 1), Toutes les anagrammes, Sprint 2 min ----
 let MODE='classic';try{MODE=localStorage.getItem('scrab-mode')||'classic'}catch(e){}
-if(!['classic','plus1','all','sprint'].includes(MODE))MODE='classic';
+if(!['learn','classic','plus1','all','sprint'].includes(MODE))MODE='classic';
 let A=null,S=null,sBest=0,sTmr=null;try{sBest=+localStorage.getItem('scrab-sbest')||0}catch(e){}
 const tiles=(arr,plus)=>arr.map(c=>`<div class="tl">${c}<small>${PTS[c]||''}</small></div>`).join('')+(plus?`<div class="tl plus">+</div>`:'');
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -972,10 +1005,11 @@ function sprintEnd(){
 
 // ---- sessions : rien ne démarre sans « Commencer la session » ----
 let ON=false,sesN=0;
-const MNAME={classic:'Classique',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
+const MNAME={learn:'Apprendre',classic:'Classique',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
 function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&!PR[cat]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
 function showStart(msg){
-  stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;
+  stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;$('learn').hidden=MODE!=='learn';$('lens').hidden=MODE==='learn'&&!!LN&&LN.ph!=='set';
+  if(MODE==='learn'){$('start').hidden=true;$('alt').hidden=true;drawLearn();return}
   if(MODE==='sprint'){
     $('start').hidden=true;$('alt').hidden=false;$('aplay').hidden=true;$('sprintstart').hidden=false;$('afb').className='';$('afb').innerHTML='';
     $('ainfo').textContent='Sprint : trouve le plus de mots possible en 2 minutes, parmi tes mots'+(LENS.size?' de '+lensTxt():'')+'. Entraînement libre : les niveaux ne changent pas.';
@@ -993,7 +1027,7 @@ function showStart(msg){
   $('objbox').hidden=MODE!=='classic'||!!PR[cat];renderObj();
   $('startmsg').textContent=msg||'';
 }
-function stopSes(msg){ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
+function stopSes(msg){LN=null;ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
 function goSes(){
   if(MODE==='classic'&&!PR[cat]&&objHit())objMore(obj().n);
   SG=SK=0;SEEN.clear();ON=true;sesN=0;RETRY.clear();$('start').hidden=true;$('sesbar').hidden=false;updSes();
@@ -1002,6 +1036,116 @@ function goSes(){
 }
 $('b-go').addEventListener('click',goSes);
 $('b-stop').addEventListener('click',()=>stopSes(sesN?'Session arrêtée après '+plural(sesN,'réponse')+'.':'Session arrêtée.'));
+
+// ---- apprendre : diaporama de mots sur des jetons, puis « quels mots as-tu retenus ? » ----
+// LC : réglages {n: mots, d: durée en s, s: new|old|all}. LN : diaporama en cours {ph: set|rec|res, ws, found, ...}
+let LC={n:10,d:120,s:'new'},LN=null,shT=null,wake=null;
+try{Object.assign(LC,JSON.parse(localStorage.getItem('scrab-ln')||'{}'))}catch(e){}
+const lLen=w=>LENS.size?LENS.has(w.length):w.length>=4&&w.length<=7;
+const lPool=()=>Object.values(W).filter(x=>lLen(x.w)&&(LC.s==='all'||(LC.s==='new'?!x.s:!!x.s)));
+const durT=d=>d<60?d+' s':(d/60)+' min';
+// Durée partagée entre les mots ; s'il y a du temps, chaque mot repasse (3 fois au plus)
+function lPlan(n,d){const ps=Math.max(1,Math.min(3,Math.floor(d/(n*4))));return{ps,t:d/(n*ps)}}
+const lSec=t=>(Math.round(t*10)/10).toLocaleString('fr-FR')+' s';
+function lPick(){
+  const g={};lPool().forEach(x=>(g[x.w.length]=g[x.w.length]||[]).push(x.w));
+  let ks=shuf(Object.keys(g));const out=[];
+  for(let i=0;out.length<LC.n&&ks.length;i++){const k=ks[i%ks.length],a=g[k],r=Math.floor(Math.random()*a.length);out.push(a[r]);a[r]=a[a.length-1];a.pop();if(!a.length)ks=ks.filter(z=>z!==k)}
+  return shuf(out);
+}
+const chipsL=(k,l)=>'<div class="chips">'+l.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${LC[k]===v}" class="${LC[k]===v?'on':''}">${t}</button>`).join('')+'</div>';
+const wl=(a,c)=>`<div class="wl ${c||''}">`+a.map(w=>'<b>'+esc(w)+'</b>').join('')+'</div>';
+function drawLearn(){
+  const e=$('learn');
+  if(!LN||LN.ph==='set'){
+    const c=lPool().length,n=Math.min(LC.n,c),p=lPlan(Math.max(1,n),LC.d);
+    e.innerHTML='<div class="box"><h3>Apprendre des mots</h3><p>Les mots défilent sur des jetons. Regarde-les bien : à la fin, tu écris ceux que tu as retenus.</p>'
+      +'<p class="endl">Nombre de mots</p>'+chipsL('n',[[5,'5'],[10,'10'],[20,'20'],[30,'30']])
+      +'<p class="endl">Durée</p>'+chipsL('d',[[30,'30 s'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])
+      +'<p class="endl">Mots</p>'+chipsL('s',[['new','Nouveaux'],['old','Déjà vus'],['all','Au hasard']])
+      +'<p style="margin-top:10px">'+(c?plural(n,'mot')+' de '+(LENS.size?lensTxt():'4 à 7 lettres')+'. '+(p.ps>1?'Chaque mot passe '+p.ps+' fois, '+lSec(p.t)+' à chaque fois.':'Chaque mot reste '+lSec(p.t)+'.')+(p.t<2?' <b style="color:var(--tile)">C\'est très rapide !</b>':''):'Aucun mot à montrer ici. Choisis une autre longueur, ou ajoute des mots.')+'</p>'
+      +(c?'<div class="row"><button class="pri" data-go="new">Lancer le diaporama</button></div>':'')+'</div>';
+  }else if(LN.ph==='rec'){
+    e.innerHTML='<div class="box"><h3>Quels mots as-tu retenus ?</h3><p id="lcnt"></p><form id="lform"><input id="lans" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Écris un mot" aria-label="Un mot retenu"></form><p id="lmsg2" role="status"></p><div id="lhint"></div><div id="lfound"></div>'
+      +'<div class="row"><button class="pri" data-go="ok">Valider</button><button class="sec" data-go="hint">Indice</button></div><div class="row"><button class="sec" data-go="end">J\'ai terminé</button></div></div>';
+    drawFound();
+  }else{
+    const ok=LN.ws.filter(w=>LN.found.has(w)),no=LN.ws.filter(w=>!LN.found.has(w)),r=ok.length/LN.ws.length;
+    e.innerHTML='<div class="box"><h3>'+(r===1?'Parfait, tu as tout retenu !':r>=.6?'Très bien !':r>=.3?'Bon début !':'Ça va venir, continue !')+'</h3><div class="lsc">'+ok.length+' / '+LN.ws.length+'</div>'
+      +(ok.length?'<p class="endl">Retenus</p>'+wl(ok):'')+(no.length?'<p class="endl">À revoir</p>'+wl(no,'no'):'')
+      +'<p style="margin-top:10px">Ces mots reviendront en anagrammes dans « Classique ».</p>'
+      +(no.length?'<div class="row"><button class="pri" data-go="miss">Revoir les mots oubliés</button></div>':'')
+      +'<div class="row"><button class="'+(no.length?'sec':'pri')+'" data-go="new">Nouveaux mots</button><button class="sec" data-go="set">Terminer</button></div></div>';
+  }
+}
+function drawFound(){$('lcnt').textContent=LN.found.size+' sur '+LN.ws.length+(LN.found.size?'':' · dans l\'ordre que tu veux');$('lfound').innerHTML=LN.found.size?wl([...LN.found].reverse()):''}
+function lCheck(){
+  const w=norm($('lans').value),m=$('lmsg2');if(!w)return;
+  if(LN.found.has(w))m.textContent=w+' : déjà trouvé.';
+  else if(LN.ws.includes(w)){LN.found.add(w);if(LN.hw===w){LN.hw='';$('lhint').innerHTML=''}m.textContent='Oui, '+w+' !';drawFound();if(LN.found.size===LN.ws.length){lEnd();return}}
+  else m.textContent=w+' n\'était pas dans le diaporama.';
+  $('lans').value='';$('lans').focus({preventScroll:true});
+}
+function lHint(){
+  const r=LN.ws.filter(w=>!LN.found.has(w)&&w!==LN.hw);if(r.length)LN.hw=pickR(r);if(!LN.hw)return;
+  LN.hint.add(LN.hw);$('lhint').innerHTML='<div class="wl mini">'+tiles(shuffle(LN.hw))+'</div>';$('lmsg2').textContent='Remets ces lettres dans l\'ordre.';$('lans').focus({preventScroll:true});
+}
+// Fin : un mot nouveau devient « étudié ». Retenu sans indice = niveau 2 (revu demain), oublié = niveau 1. Les mots déjà étudiés ne changent pas de niveau.
+function lEnd(){
+  const now=Date.now(),o=obj();
+  for(const w of LN.ws){const x=W[w];if(!x||LN.again)continue;
+    if((x.l||0)<today0())o.c++;
+    if(!x.s){x.s=now;if(LN.found.has(w)&&!LN.hint.has(w)){x.box=2;x.due=now+GAP[2]*DAY;x.ok++}else x.due=now}
+    x.l=now;logDay()}
+  saveOB();saveLocal();LN.ph='res';stat();renderCats();showStart();window.scrollTo(0,0);
+}
+function lGo(ws,again){
+  if(!ws.length)return;const p=lPlan(ws.length,LC.d);let seq=[];
+  for(let i=0;i<p.ps;i++){let a=shuf(ws);if(i&&a.length>1&&a[0]===seq[seq.length-1])a.push(a.shift());seq=seq.concat(a)}
+  LN={ph:'show',ws,again,found:new Set(),hint:new Set(),hw:'',seq,t:p.t*1000,i:-1,el:-3000,cd:0,last:performance.now(),paused:false,out:false};
+  $('show').hidden=false;$('show').className='';$('b-shp').textContent='Pause';$('stage').innerHTML='';document.body.style.overflow='hidden';
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{if(LN&&LN.ph==='show')wake=w;else w.release()}).catch(()=>{})}catch(e){}
+  clearInterval(shT);shT=setInterval(shTick,50);shTick();
+}
+function shWord(w){
+  const n=w.length,ms=LN.t,d=Math.min(700,ms*.35),step=Math.min(80,ms*.25/n),k=Math.floor(Math.random()*5),up=Math.random()<.5?-1:1,rnd=(a,b)=>a+Math.random()*(b-a);
+  const W0=Math.min(innerWidth-36,620),g=n>8?4:6,sz=Math.min(82,Math.floor((W0-g*(n-1))/n));
+  $('stage').innerHTML=`<div id="shw" aria-label="${w}" style="--s:${sz}px;--g:${g}px">`+[...w].map((c,i)=>{
+    const m=i-(n-1)/2;let x=0,y=0,r=0,z=1,o=i;
+    if(k===0){y=-innerHeight*.6;r=rnd(-70,70)}                       // pluie de jetons
+    else if(k===1){x=(m<0||(m===0&&up<0)?-1:1)*innerWidth;r=m*40;o=Math.abs(m)} // des deux côtés
+    else if(k===2){x=-m*(sz+g);y=innerHeight*.6;r=rnd(-180,180);z=.5}          // distribués depuis le sac
+    else if(k===3){x=rnd(-1,1)*innerWidth*.7;y=rnd(-1,1)*innerHeight*.5;r=rnd(-240,240);z=1.4} // éparpillés
+    else{y=(i%2?1:-1)*innerHeight*.5;r=(i%2?1:-1)*90;z=.8}                     // un sur deux
+    return `<div class="tl" style="--x:${x|0}px;--y:${y|0}px;--r:${r|0}deg;--z:${z};--d:${d|0}ms;--w:${(o*step)|0}ms;--o:${Math.min(260,ms*.15)|0}ms;--ox:${(m*30)|0}px;--oy:${(up*innerHeight*.35)|0}px;--or:${(m*25)|0}deg">${c}<small>${PTS[c]||''}</small></div>`}).join('')
+    +`</div><div id="shsub">${n} lettres · ${[...w].reduce((a,c)=>a+(PTS[c]||0),0)} points</div>`;
+}
+function shTick(){
+  if(!LN||LN.ph!=='show'){clearInterval(shT);return}
+  const now=performance.now();if(LN.paused){LN.last=now;return}
+  LN.el+=Math.min(250,now-LN.last);LN.last=now;
+  const tot=LN.seq.length*LN.t,left=Math.ceil((tot-Math.max(0,LN.el))/1000);
+  $('sht').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  $('shbar').firstElementChild.style.transform='scaleX('+Math.max(0,1-Math.max(0,LN.el)/tot)+')';
+  if(LN.el<0){const c=Math.ceil(-LN.el/1000);if(c!==LN.cd){LN.cd=c;$('shn').textContent='Prépare-toi';$('stage').innerHTML='<div id="shcount">'+c+'</div>'}return}
+  const i=Math.floor(LN.el/LN.t);
+  if(i>=LN.seq.length){shClose();LN.ph='rec';showStart();window.scrollTo(0,0);$('lans').focus({preventScroll:true});return}
+  if(i!==LN.i){LN.i=i;LN.out=false;shWord(LN.seq[i]);$('shn').textContent='Mot '+(i+1)+' / '+LN.seq.length}
+  else if(!LN.out&&LN.el-i*LN.t>LN.t-Math.min(300,LN.t*.17)){LN.out=true;$('shw').querySelectorAll('.tl').forEach(t=>t.style.setProperty('--w','0ms'));$('shw').classList.add('out')}
+}
+function shClose(){clearInterval(shT);$('show').hidden=true;$('stage').innerHTML='';document.body.style.overflow='';if(wake){try{wake.release()}catch(e){}wake=null}}
+function shPause(v){if(!LN||LN.ph!=='show')return;LN.paused=v;$('show').classList.toggle('pause',v);$('b-shp').textContent=v?'Reprendre':'Pause'}
+$('b-shp').addEventListener('click',()=>shPause(!LN.paused));
+$('b-shx').addEventListener('click',()=>{shClose();LN=null;showStart()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)shPause(true)});
+$('learn').addEventListener('submit',e=>{e.preventDefault();lCheck()});
+$('learn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){LC[b.dataset.k]=b.dataset.k==='s'?b.dataset.v:+b.dataset.v;try{localStorage.setItem('scrab-ln',JSON.stringify(LC))}catch(x){}drawLearn();return}
+  const g=b.dataset.go;
+  if(g==='new')lGo(lPick());else if(g==='miss')lGo(LN.ws.filter(w=>!LN.found.has(w)),true);
+  else if(g==='ok')lCheck();else if(g==='hint')lHint();else if(g==='end')lEnd();else if(g==='set'){LN=null;showStart()}
+  if(g==='new'&&!LN)showStart();
+});
 
 // ---- verbes : moteur de conjugaison ----
 const VS=s=>s.split(' ');
@@ -1377,7 +1521,7 @@ async function import7(){
     saveCats();addWords(list);if(!saveErr)localStorage.setItem('scrab-l7','1');renderCats();if(!ON)showStart()}catch(e){}
 }
 // ---- sauvegarde complète ----
-const BK_KEYS=['scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
+const BK_KEYS=['scrab-ln','scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
 $('b-save').addEventListener('click',async()=>{
   saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
   for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}
