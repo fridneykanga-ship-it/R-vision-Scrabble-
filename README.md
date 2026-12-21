@@ -4,7 +4,7 @@ Application personnelle pour réviser les mots du Scrabble (ODS) et compter les 
 
 ## Fonctions
 
-- **Réviser** : les lettres mélangées sur des jetons, retrouver le mot. Les mots ratés reviennent plus souvent (5 niveaux, révisions espacées). Choix de la longueur (4, 5, 6, 7, 8 lettres ou un mélange) et terminaisons (-IN, -INE, -ATE, -ITE, -BLE…), une seule ou plusieurs mélangées. Choix des mots proposés : nouveaux, mélange (2 nouveaux pour 1 à revoir) ou à revoir. Entraînement libre pour rejouer les mots du jour, ses erreurs ou tous les mots déjà étudiés, avec les terminaisons de son choix, même si elles ont été apprises séparément.
+- **Réviser** : les lettres mélangées sur des jetons, retrouver le mot. Les mots ratés reviennent plus souvent (5 niveaux, révisions espacées). Choix de la longueur (4, 5, 6, 7, 8 lettres ou un mélange) et terminaisons (-IN, -INE, -ATE, -ITE, -BLE…), une seule ou plusieurs mélangées. Choix des mots proposés : nouveaux, mélange (2 nouveaux pour 1 à revoir) ou à revoir (tous les mots déjà appris, sans limite). Entraînement libre pour rejouer les mots du jour, ses erreurs ou tous les mots déjà étudiés, avec les terminaisons de son choix, même si elles ont été apprises séparément.
 - **Sessions** : rien ne démarre tout seul. On touche « Commencer la session » et « Arrêter la session » quand on veut, même en changeant de mode, de catégorie ou de longueur.
 - **Objectif du jour** : 20, 50, 100 mots ou sans limite. Une fois atteint, l'appli s'arrête et propose de continuer ou de s'arrêter là.
 - **Apprendre** : diaporama animé de 5 à 30 mots sur des jetons (30 s à 5 min), avec la longueur et les terminaisons de son choix, puis l'appli demande les mots retenus. Les mots oubliés peuvent repasser.

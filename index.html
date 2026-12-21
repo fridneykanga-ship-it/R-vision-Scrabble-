@@ -645,13 +645,17 @@ function buildQueue(){
 function drawRack(){
   $('rack').innerHTML=shuffle(cur).map(c=>`<div class="tl">${c}<small>${PTS[c]||''}</small></div>`).join('');
 }
+let TOUR=1;
+const isRev=()=>!PR[rp]&&SRC==='due';
 function next(){
   if(MODE!=='classic')return;
   if(!ON){showStart();return}
-  if(!PR[rp]&&objHit()){showDone();return}
+  if(!PR[rp]&&!isRev()&&objHit()){showDone();return}
   stopT();hintN=0;$('nolist').hidden=true;
   defsInto($('defs'),[]);$('quiz').classList.remove('done');answered=false;$('fb').className='';$('fb').innerHTML='';$('nextrow').hidden=true;$('ans').value='';
   queue=queue.filter(w=>W[w]);if(!queue.length)buildQueue();
+  // « À revoir » : sans limite. Quand tous les mots sont passés, on les remélange et on repart pour un tour
+  if(!queue.length&&isRev()&&SEEN.size){const last=cur;SEEN.clear();RETRY.clear();TOUR++;buildQueue();if(queue.length>1&&queue[0]===last)queue.push(queue.shift());updSes()}
   const has=Object.keys(W).length;
   if(!queue.length){
     cur=null;$('quiz').hidden=true;$('none').hidden=false;
@@ -661,9 +665,9 @@ function next(){
     const go=(k,t)=>'<div class="row" style="margin-top:14px"><button class="pri" data-src="'+k+'">'+t+'</button></div>';
     $('none').innerHTML=!has?'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.'
       :!ok.length?'<strong>Aucun mot'+esc(lt)+'</strong>Choisis une autre longueur ou une autre terminaison, ou ajoute des mots dans « Ajouter ».'
-      :SRC==='new'?'<strong>Tu as déjà vu tous les mots'+esc(lt)+'</strong>Ajoute une longueur ou une terminaison pour en avoir d\'autres, ou revois ceux-ci.'+go('mix','Passer en Mélange')
+      :SRC==='new'?'<strong>Tu as déjà vu tous les mots'+esc(lt)+'</strong>Ajoute une longueur ou une terminaison pour en avoir d\'autres, ou revois ceux-ci autant que tu veux.'+go('due','Revoir ces mots')
       :ok.some(x=>!x.s)?'<strong>Pas encore de mot étudié'+esc(lt)+'</strong>Commence par en apprendre quelques-uns.'+go('new','Voir de nouveaux mots')
-      :'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.';
+      :'<strong>Plus de nouveau mot'+esc(lt)+'</strong>Tu peux revoir ceux que tu connais autant que tu veux.'+go('due','Revoir ces mots');
     return;
   }
   $('quiz').hidden=false;$('none').hidden=true;
@@ -1117,7 +1121,7 @@ function sprintEnd(){
 // ---- sessions : rien ne démarre sans « Commencer la session » ----
 let ON=false,sesN=0;
 const MNAME={learn:'Apprendre',classic:'Classique',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
-function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&!PR[rp]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
+function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&isRev()?'À revoir · tour '+TOUR+(sesN?' · '+plural(sesN,'réponse'):''):MODE==='classic'&&!PR[rp]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
 function showStart(msg){
   stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;$('learn').hidden=MODE!=='learn';$('lens').hidden=MODE==='learn'&&!!LN&&LN.ph!=='set';
   if(MODE==='learn'){$('start').hidden=true;$('alt').hidden=true;drawLearn();return}
@@ -1132,15 +1136,15 @@ function showStart(msg){
     if(PR[rp]){const n=prCount(rp);what=PR[rp].n+(cat?' en '+endsTxt():'')+' : '+plural(n,'mot')+' (entraînement libre, tes niveaux ne changent pas)'}
     else{const ok=v.filter(selOk),n=ok.filter(x=>!x.s).length,d=ok.filter(x=>x.s&&x.due<=now).length,a=ok.length-n;
       const tn=n.toLocaleString('fr-FR')+(n>1?' nouveaux mots':' nouveau mot'),td=d.toLocaleString('fr-FR')+' à revoir';
-      what=(cat?'Mots en '+endsTxt():'Tous tes mots')+' : '+(SRC==='new'?tn:SRC==='due'?a.toLocaleString('fr-FR')+' déjà vu'+(a>1?'s':'')+', dont '+d.toLocaleString('fr-FR')+' à revoir aujourd\'hui':tn+' et '+td)}
+      what=(cat?'Mots en '+endsTxt():'Tous tes mots')+' : '+(SRC==='new'?tn:SRC==='due'?plural(a,'mot')+' déjà appris, autant de tours que tu veux':tn+' et '+td)}
   }else what=MODE==='plus1'?'Un tirage + une lettre du plateau':'Trouver tous les mots d\'un tirage';
   $('startinfo').innerHTML='<b>'+MNAME[MODE]+esc(lt)+'</b><br>'+esc(what);
-  $('objbox').hidden=MODE!=='classic'||!!PR[rp];renderObj();
+  $('objbox').hidden=MODE!=='classic'||!!PR[rp]||isRev();renderObj();
   $('startmsg').textContent=msg||'';
 }
 function stopSes(msg){LN=null;ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
 function goSes(){
-  if(MODE==='classic'&&!PR[rp]&&objHit())objMore(obj().n);
+  TOUR=1;if(MODE==='classic'&&!PR[rp]&&!isRev()&&objHit())objMore(obj().n);
   SG=SK=0;SEEN.clear();ON=true;sesN=0;RETRY.clear();$('start').hidden=true;$('sesbar').hidden=false;updSes();
   if(MODE==='classic'){queue=[];cur=null;next()}
   else{$('alt').hidden=false;$('sprintstart').hidden=true;$('aplay').hidden=false;$('b-aend').textContent='Je sèche';aNext()}
@@ -1624,7 +1628,7 @@ function renderCats(){
   $('ends').innerHTML=`<button data-c="" aria-pressed="${!sel.length}" class="${sel.length?'':'on'}">Toutes</button>`+CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${sel.includes(c)}" class="${sel.includes(c)?'on':''}">-${esc(c)}<small>${v.filter(x=>endOk(x.w,c)).length}</small></button>`).join('');
   $('catlist').innerHTML=CATS.map(c=>`<button data-x="${esc(c)}" aria-label="Supprimer la catégorie ${esc(c)}">-${esc(c)} ✕</button>`).join('');
   const lt=(cat?', en '+endsTxt():'')+(LENS.size?' de '+lensTxt():'');
-  $('catinfo').textContent=PR[rp]?PR[rp].info+lt+', mélangés. Entraînement libre : tes niveaux ne changent pas.':{new:'Seulement des mots jamais vus',mix:'2 nouveaux mots pour 1 mot à revoir',due:'Tous les mots déjà vus, ceux à revoir aujourd\'hui d\'abord'}[SRC]+lt+'.';
+  $('catinfo').textContent=PR[rp]?PR[rp].info+lt+', mélangés. Entraînement libre : tes niveaux ne changent pas.':{new:'Seulement des mots jamais vus',mix:'2 nouveaux mots pour 1 mot à revoir',due:'Tous les mots déjà appris, autant de fois que tu veux'}[SRC]+lt+'.';
   $('srcs').hidden=!!PR[rp];[...$('srcs').children].forEach(b=>{b.classList.toggle('on',b.dataset.s===SRC);b.setAttribute('aria-pressed',b.dataset.s===SRC)});
 }
 function setCat(c){cat=c;saveCats();renderCats();stopSes()}
