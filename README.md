@@ -8,6 +8,7 @@ Application personnelle pour réviser les mots du Scrabble (ODS) et compter les 
 - **Sessions** : rien ne démarre tout seul. On touche « Commencer la session » et « Arrêter la session » quand on veut, même en changeant de mode, de catégorie ou de longueur.
 - **Objectif du jour** : 20, 50, 100 mots ou sans limite. Une fois atteint, l'appli s'arrête et propose de continuer ou de s'arrêter là.
 - **Apprendre** : diaporama animé de 5 à 30 mots sur des jetons (30 s à 5 min), puis l'appli demande les mots retenus. Les mots oubliés peuvent repasser.
+- **Définitions** : cherchées dans le [Wiktionnaire](https://fr.wiktionary.org) quand un mot s'affiche, puis gardées sur le téléphone. Aucune définition inventée : si le mot n'y est pas, l'appli le dit.
 - **Modes** : Classique (avec indice et chrono par mot), Rallonge (tirage + une lettre du plateau), Toutes les anagrammes d'un tirage, Sprint de 2 minutes.
 - **Verbes** : conjugaison d'un verbe à tous les temps (749 verbes courants, valables à l'ODS), format Scrabble, ajout de toutes les formes d'un verbe à la liste, quiz de conjugaison (réponse écrite ou QCM), verbes repérés dans la liste de mots.
 - **Ajouter** : depuis des captures, des PDF, des fichiers texte ou à la main, sans doublon. Liste prête : mots de 5 lettres (8 059 mots, ODS 9).
@@ -27,3 +28,5 @@ Les mots et la progression de l'utilisateur restent sur son téléphone : ils ne
 
 © 2026 KANGA KOUMOU Gloire Fridney (Congo). Tous droits réservés.
 Toute reproduction, même partielle, est interdite sans autorisation écrite de l'auteur. Voir [LICENSE](LICENSE).
+
+Les définitions affichées viennent du Wiktionnaire et restent sous leur licence, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr).

@@ -117,6 +117,20 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #objs button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 #objs button.on{background:var(--ink);color:var(--bg);box-shadow:none}
 #objinfo{margin:0 0 4px;font-size:14px;color:var(--soft)}
+#quiz.done .row:not(#nextrow),#quiz.done #chrow{display:none}
+#defs:empty,#adefs:empty{display:none}
+.dfw{background:var(--card);border-radius:14px;padding:12px 16px;margin-top:12px;text-align:left;font-size:15px;line-height:1.45}
+.dfw h4{margin:0 0 4px;font:700 18px 'Roboto Slab',serif;color:var(--tile)}
+.dfw h4 small{font:400 13px Archivo,sans-serif;color:var(--soft);margin-left:6px}
+.dfw ol{margin:2px 0 6px;padding-left:20px}.dfw li{margin:2px 0}.dfw ol.one{list-style:none;padding-left:0}
+.dfw .no{color:var(--soft)}.dfw .src{font-size:12px;color:var(--soft);margin-top:6px}.dfw a{color:inherit}
+[data-def]{cursor:pointer}
+#words .w{text-decoration:underline dotted 1px var(--soft);text-underline-offset:5px}
+#dsheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#dsheet[hidden]{display:none}
+#dbox{background:var(--bg);width:100%;max-width:640px;max-height:75dvh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box}
+#shdef{margin-top:14px;min-height:92px;max-width:560px;text-align:center;font-size:17px;line-height:1.35}
+#shdef span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;animation:fin .5s ease both}
 #learn .box{background:var(--card);border-radius:16px;padding:18px 16px;margin:18px 0 8px;text-align:center}
 #learn h3{margin:0 0 4px;font:800 20px Archivo,sans-serif}
 #learn p{margin:0 0 8px;font-size:15px;color:var(--soft)}
@@ -178,6 +192,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 </details>
 </div>
 <div id="learn" hidden></div>
+<div id="dsheet" hidden role="dialog" aria-label="Définition"><div id="dbox"><div id="dbody"></div><div class="row"><button class="sec" id="b-dx">Fermer</button></div></div></div>
 <div id="show" hidden role="dialog" aria-label="Diaporama de mots"><div id="shtop"><span id="shn"></span><span id="sht"></span></div><div id="shbar"><i></i></div><div id="stage" aria-live="polite"></div><div id="shbtn"><button id="b-shp">Pause</button><button id="b-shx">Quitter</button></div></div>
 <div id="start" hidden><div class="stt">Prêt quand tu veux</div><p id="startinfo"></p><div id="objbox"><p class="endl">Objectif du jour</p><div class="chips" id="objs"><button data-n="20">20</button><button data-n="50">50</button><button data-n="100">100</button><button data-n="0">Sans limite</button></div><p id="objinfo"></p></div><div class="row"><button class="pri" id="b-go">Commencer la session</button></div><p id="startmsg"></p></div>
 <div id="sesbar" hidden><span id="sesinfo"></span><button id="b-stop">Arrêter la session</button></div>
@@ -191,6 +206,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <div id="chrow"><span>Chrono par mot :</span><button data-t="0">Non</button><button data-t="15">15 s</button><button data-t="30">30 s</button><button data-t="60">60 s</button></div>
 <div id="fb"></div>
 <div class="row" id="nextrow" hidden><button class="pri" id="b-next">Mot suivant</button></div>
+<div id="defs"></div>
 </div>
 <div id="none" class="empty" hidden></div>
 <div id="alt" hidden>
@@ -206,6 +222,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <div id="afound"></div>
 <div id="afb"></div>
 <div class="row" id="anextrow" hidden><button class="pri" id="b-anext">Suivant</button></div>
+<div id="adefs"></div>
 </div>
 </div>
 </section>
@@ -372,6 +389,7 @@ b.in{text-decoration:underline 2px var(--tile);text-underline-offset:3px}
 <h2>Mes mots</h2>
 <div id="boxes"></div>
 <input id="q" placeholder="Chercher un mot" aria-label="Chercher un mot" autocapitalize="characters" autocorrect="off">
+<p class="endl">Touche un mot pour voir sa définition.</p>
 <ul id="words"></ul>
 <h2>Sauvegarde</h2>
 <p class="m" style="color:var(--soft);font-size:15px;margin:0 0 8px">Tout reste sur ce téléphone. Crée une sauvegarde de temps en temps et garde-la dans Fichiers ou iCloud : elle contient tes mots, tes niveaux, ton objectif, tes catégories et la partie en cours. Tu pourras la restaurer ici ou sur un autre téléphone.</p>
@@ -512,6 +530,88 @@ function addWords(list){
   if(n)saveLocal();refresh();return n;
 }
 
+// ---- définitions : Wiktionnaire uniquement (CC BY-SA). Rien n'est inventé : sans définition trouvée, on n'affiche rien d'autre ----
+const WK='https://fr.wiktionary.org/',DM=new Map(),DP=new Map();
+const fold=t=>norm(t.replace(/œ/gi,'oe').replace(/æ/gi,'ae'));
+const dbP=new Promise(ok=>{try{const r=indexedDB.open('scrab-def',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}});
+async function dbGet(k){const db=await dbP;return db?new Promise(ok=>{try{const r=db.transaction('d').objectStore('d').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok()}catch(e){ok()}}):undefined}
+async function dbSet(k,v){const db=await dbP;if(db)try{db.transaction('d','readwrite').objectStore('d').put(v,k)}catch(e){}}
+let wkN=0;const wkQ=[];
+async function wk(p){
+  if(wkN>=3)await new Promise(ok=>wkQ.push(ok));wkN++;
+  const ab=new AbortController(),t=setTimeout(()=>ab.abort(),15000);
+  try{const r=await fetch(WK+'w/api.php?'+new URLSearchParams({format:'json',formatversion:'2',origin:'*',...p}),{signal:ab.signal});if(!r.ok)throw new Error(r.status);const j=await r.json();
+    if(j.error&&j.error.code!=='missingtitle')throw new Error(j.error.code);return j}
+  finally{clearTimeout(t);wkN--;const n=wkQ.shift();if(n)n()}
+}
+// Lit une page : section « Français », puis les listes numérotées sous chaque nature de mot (nom, verbe, adjectif…)
+function readPage(html){
+  const doc=new DOMParser().parseFromString(html,'text/html'),root=doc.querySelector('.mw-parser-output');let fr=false,sec=null;const out=[];
+  if(!root)return out;
+  for(const el of root.children){
+    const h=/^H[1-6]$/.test(el.tagName)?el:el.classList.contains('mw-heading')?el.querySelector('h1,h2,h3,h4,h5,h6'):null;
+    if(h){
+      if(h.tagName==='H2'){fr=!!h.querySelector('#fr');sec=null}
+      else if(fr){const d=h.querySelector('.titredef[id^="fr-"]');sec=d&&!/nom-pr|nom-fam|prenom|prénom|symb|lettre|-suf|-pr[ée]f|-inf-|code/.test(d.id)?{k:d.textContent.replace(/\s*\d+$/,'').trim(),flex:d.id.startsWith('fr-flex-'),d:[],n:0}:null}
+      continue}
+    if(!fr||!sec||el.tagName!=='OL')continue;
+    for(const li of el.querySelectorAll('li')){
+      if(li.parentNode.tagName!=='OL'||li.closest('ul'))continue;
+      const c=li.cloneNode(true);c.querySelectorAll('ul,ol,dl,sup,style,script,table,figure,.sources,.example').forEach(x=>x.remove());
+      const t=c.textContent.replace(/\s+/g,' ').trim();
+      // On écarte ce que le Wiktionnaire signale lui-même comme absent ou douteux
+      if(t.replace(/\([^)]*\)/g,'').replace(/[^\p{L}]/gu,'').length<3||/manquante ou à compléter|à préciser|à vérifier|\(Ajouter\)/i.test(t))continue;
+      sec.n++;if(sec.d.length<3)sec.d.push(t);
+      if(sec.flex&&!sec.base){const a=[...c.querySelectorAll('a[href^="/wiki/"]')].filter(a=>!/^\/wiki\/[^/]*(:|%3A)/i.test(a.getAttribute('href'))).pop();if(a)sec.base=decodeURIComponent(a.getAttribute('href').slice(6).split('#')[0]).replace(/_/g,' ')}
+    }
+    if(sec.d.length&&!out.includes(sec))out.push(sec);
+  }
+  return out;
+}
+const wkPage=async t=>{const j=await wk({action:'parse',page:t,prop:'text',redirects:'1',disableeditsection:'1',disabletoc:'1',disablelimitreport:'1'});return j.parse?{t:j.parse.title,s:readPage(j.parse.text)}:null};
+async function findDef(w){
+  // Toutes les graphies accentuées qui donnent exactement ces lettres (PECHEUR : pêcheur, pécheur)
+  const low=w.toLowerCase(),j=await wk({action:'query',list:'prefixsearch',pssearch:low,pslimit:'50',titles:low}),q=j.query||{};
+  const ts=[...new Set([...(q.pages||[]).filter(p=>!p.missing).map(p=>p.title),...(q.prefixsearch||[]).map(p=>p.title)])].filter(t=>/^\p{Ll}+$/u.test(t)&&fold(t)===w).slice(0,5);
+  const out=[];
+  for(const pg of await Promise.all(ts.map(wkPage))){
+    if(!pg||fold(pg.t)!==w||!pg.s.length)continue;
+    const own=pg.s.filter(x=>!x.flex),fl=pg.s.filter(x=>x.flex),e={t:pg.t,s:own.map(x=>({k:x.k,d:x.d,n:x.n})),b:[]};
+    for(const x of fl){if(e.b.some(y=>y.f===x.d[0]))continue;const b={f:x.d[0],t:x.base||'',d:[]};
+      if(x.base&&e.b.length<3){const bp=await wkPage(x.base);if(bp){const m=bp.s.filter(y=>!y.flex),v=/verbe/i.test(x.k)?m.filter(y=>/verbe/i.test(y.k)):m;b.d=((v.length?v:m)[0]||{d:[]}).d.slice(0,2)}}
+      e.b.push(b)}
+    out.push(e);
+  }
+  return out;
+}
+function getDef(w){
+  if(DM.has(w))return Promise.resolve(DM.get(w));if(DP.has(w))return DP.get(w);
+  const p=(async()=>{const c=await dbGet(w);if(c&&(c.e.length||Date.now()-c.at<30*DAY)){DM.set(w,c.e);return c.e}
+    const e=await findDef(w);DM.set(w,e);dbSet(w,{e,at:Date.now()});return e})();
+  DP.set(w,p);const fin=()=>DP.delete(w);p.then(fin,fin);return p;
+}
+const preDef=ws=>ws.forEach(w=>getDef(w).catch(()=>{}));
+function defHtml(w,e){
+  const lst=(d,n)=>`<ol class="${d.length<2?'one':''}">`+d.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+(n>d.length?`<div class="no">+ ${n-d.length} autre${n-d.length>1?'s':''} sens</div>`:'');
+  if(!e.length)return `<div class="dfw"><h4>${esc(w)}</h4><div class="no">Pas de définition trouvée dans le Wiktionnaire.</div></div>`;
+  return e.map(x=>`<div class="dfw">`+x.s.map(y=>`<h4>${esc(x.t)}<small>${esc(y.k)}</small></h4>`+lst(y.d,y.n)).join('')
+    +x.b.map((b,i)=>(x.s.length||i?'':`<h4>${esc(x.t)}</h4>`)+`<div class="no">${esc(b.f)}</div>`+(b.d.length?`<div><b>${esc(b.t)}</b> :</div>`+lst(b.d,0):'')).join('')
+    +`<div class="src">Source : <a href="${WK}wiki/${encodeURIComponent(x.t)}" target="_blank" rel="noopener">Wiktionnaire</a>, CC BY-SA 4.0</div></div>`).join('');
+}
+function defsInto(el,ws){
+  const tk=el._t={};el.innerHTML='';
+  for(const w of ws){const d=document.createElement('div');d.innerHTML='<div class="dfw no">Recherche de la définition…</div>';el.appendChild(d);
+    getDef(w).then(e=>{if(el._t===tk)d.innerHTML=defHtml(w,e)},()=>{if(el._t===tk)d.innerHTML=`<div class="dfw"><h4>${esc(w)}</h4><div class="no">Définition pas encore enregistrée : il faut du réseau la première fois.</div></div>`})}
+}
+// Version courte pour le diaporama
+function defLine(e){for(const x of e){if(x.s.length)return x.s[0].d[0];const b=x.b.find(b=>b.d.length);if(b)return b.t+' : '+b.d[0];if(x.b.length)return x.b[0].f}return ''}
+function openDef(w){$('dsheet').hidden=false;defsInto($('dbody'),[w])}
+const closeDef=()=>{$('dsheet').hidden=true;$('dbody')._t=null};
+document.body.append($('dsheet')); // au-dessus de tous les onglets
+$('dsheet').addEventListener('click',e=>{if(e.target.id==='dsheet'||e.target.id==='b-dx')closeDef()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-def]');if(b)openDef(b.dataset.def)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDef()});
+
 // ---- révision ----
 function shuffle(w){let a=[...w];for(let t=0;t<12;t++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.join('')!==w||new Set(a).size<2)break}return a}
 function buildQueue(){
@@ -544,7 +644,7 @@ function next(){
   if(!ON){showStart();return}
   if(!PR[cat]&&objHit()){showDone();return}
   stopT();hintN=0;
-  answered=false;$('fb').className='';$('fb').innerHTML='';$('nextrow').hidden=true;$('ans').value='';
+  defsInto($('defs'),[]);$('quiz').classList.remove('done');answered=false;$('fb').className='';$('fb').innerHTML='';$('nextrow').hidden=true;$('ans').value='';
   if(!queue.length)buildQueue();
   const has=Object.keys(W).length;
   if(!queue.length){
@@ -561,7 +661,7 @@ function next(){
     return;
   }
   $('quiz').hidden=false;$('none').hidden=true;
-  cur=queue.shift();drawRack();startT();
+  cur=queue.shift();drawRack();startT();preDef([cur]);
   const n=anag(cur).length;
   $('hint').textContent=(PR[cat]?'Entraînement libre · ':(W[cur].s?'À revoir · ':'Nouveau mot · ')+(cat?'en -'+selEnds().filter(c=>endOk(cur,c)).join(', -')+' · ':''))+cur.length+' lettres'+(n>1?' · '+n+' mots possibles dans ta liste':'');
   if(view==='rev')$('ans').focus({preventScroll:true});
@@ -605,7 +705,8 @@ function grade(good,why){
   const all=anag(cur);
   $('fb').className=good?'ok':'ko';
   $('fb').innerHTML=(why?why+' ':'')+(good?(hintN?'Trouvé avec un indice : ':'Bravo ! '):'C\'était : ')+'<b>'+all.map(esc).join(' · ')+'</b>'+(all.length>1?'<div>Toutes les anagrammes de ta liste.</div>':'')+'<div style="margin-top:6px;font-size:14px;opacity:.85">Un mot mal écrit ? Corrige-le dans l\'onglet « Mots ».</div>';
-  $('nextrow').hidden=false;$('b-next').focus({preventScroll:true});
+  defsInto($('defs'),[cur,...all.filter(w=>w!==cur)].slice(0,4));
+  $('quiz').classList.add('done');$('nextrow').hidden=false;$('b-next').focus({preventScroll:true});
   stat();renderCats();
 }
 function check(){
@@ -738,7 +839,7 @@ function renderList(){
   $('boxes').innerHTML=c.map((n,i)=>`<div><b>${n}</b>${LV[i]}</div>`).join('');
   const q=norm($('q').value);
   const all=v.filter(x=>!q||x.w.includes(q)).sort((a,b)=>a.w.localeCompare(b.w));const rows=all.slice(0,200);
-  $('words').innerHTML=rows.length?rows.map(x=>`<li><span class="w">${esc(x.w)}</span><span class="m">${x.ok} ✓ · ${x.ko} ✗</span><span class="acts"><button data-ed="${esc(x.w)}" aria-label="Modifier ${esc(x.w)}">Modifier</button><button data-del="${esc(x.w)}" aria-label="Supprimer ${esc(x.w)}">Suppr.</button></span></li>`).join('')+(all.length>200?`<li class="m">${all.length-200} autres mots : tape dans la recherche pour les trouver.</li>`:''):'<li class="m">Aucun mot.</li>';
+  $('words').innerHTML=rows.length?rows.map(x=>`<li><span class="w" role="button" data-def="${esc(x.w)}">${esc(x.w)}</span><span class="m">${x.ok} ✓ · ${x.ko} ✗</span><span class="acts"><button data-ed="${esc(x.w)}" aria-label="Modifier ${esc(x.w)}">Modifier</button><button data-del="${esc(x.w)}" aria-label="Supprimer ${esc(x.w)}">Suppr.</button></span></li>`).join('')+(all.length>200?`<li class="m">${all.length-200} autres mots : tape dans la recherche pour les trouver.</li>`:''):'<li class="m">Aucun mot.</li>';
 }
 $('q').addEventListener('input',renderList);
 $('b-copy').addEventListener('click',async()=>{const t=Object.keys(W).sort().join('\n');try{await navigator.clipboard.writeText(t);$('copymsg').textContent='Liste copiée ('+Object.keys(W).length+' mots).'}catch(x){$('copymsg').textContent='Copie impossible ici.'}});
@@ -907,7 +1008,7 @@ function setMode(m){
   stopSes();
 }
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
-function aReset(){$('afb').className='';$('afb').innerHTML='';$('afound').innerHTML='';$('anextrow').hidden=true;$('aans').value='';$('b-aend').hidden=false}
+function aReset(){defsInto($('adefs'),[]);$('afb').className='';$('afb').innerHTML='';$('afound').innerHTML='';$('anextrow').hidden=true;$('aans').value='';$('b-aend').hidden=false}
 function aEmpty(t){$('arack').innerHTML='';$('ahint').textContent='';$('afb').className='info';$('afb').textContent=t;$('b-aend').hidden=true;A=null}
 function aNext(){
   aReset();const ws=Object.keys(W);
@@ -958,6 +1059,7 @@ function aCheck(){
 }
 function aDone(good){
   $('b-aend').hidden=true;$('anextrow').hidden=false;
+  defsInto($('adefs'),A.sols.slice(0,6));
   if(MODE==='plus1'){$('afb').className=good?'ok':'ko';$('afb').innerHTML=(good?'Bravo ! ':'')+(A.sols.length>1?'Toutes les solutions : ':'La solution : ')+'<b>'+A.sols.map(esc).join(' · ')+'</b>'}
   else{const miss=A.sols.filter(w=>!A.found.includes(w));$('afb').className=miss.length?'ko':'ok';
     $('afb').innerHTML=miss.length?'Il manquait : <b>'+miss.map(esc).join(' · ')+'</b>':'Parfait, tu les as tous trouvés !';
@@ -1054,7 +1156,7 @@ function lPick(){
   return shuf(out);
 }
 const chipsL=(k,l)=>'<div class="chips">'+l.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${LC[k]===v}" class="${LC[k]===v?'on':''}">${t}</button>`).join('')+'</div>';
-const wl=(a,c)=>`<div class="wl ${c||''}">`+a.map(w=>'<b>'+esc(w)+'</b>').join('')+'</div>';
+const wl=(a,c)=>`<div class="wl ${c||''}">`+a.map(w=>`<b role="button" data-def="${esc(w)}">${esc(w)}</b>`).join('')+'</div>';
 function drawLearn(){
   const e=$('learn');
   if(!LN||LN.ph==='set'){
@@ -1073,7 +1175,7 @@ function drawLearn(){
     const ok=LN.ws.filter(w=>LN.found.has(w)),no=LN.ws.filter(w=>!LN.found.has(w)),r=ok.length/LN.ws.length;
     e.innerHTML='<div class="box"><h3>'+(r===1?'Parfait, tu as tout retenu !':r>=.6?'Très bien !':r>=.3?'Bon début !':'Ça va venir, continue !')+'</h3><div class="lsc">'+ok.length+' / '+LN.ws.length+'</div>'
       +(ok.length?'<p class="endl">Retenus</p>'+wl(ok):'')+(no.length?'<p class="endl">À revoir</p>'+wl(no,'no'):'')
-      +'<p style="margin-top:10px">Ces mots reviendront en anagrammes dans « Classique ».</p>'
+      +'<p style="margin-top:10px">Touche un mot pour voir sa définition.</p><p>Ces mots reviendront en anagrammes dans « Classique ».</p>'
       +(no.length?'<div class="row"><button class="pri" data-go="miss">Revoir les mots oubliés</button></div>':'')
       +'<div class="row"><button class="'+(no.length?'sec':'pri')+'" data-go="new">Nouveaux mots</button><button class="sec" data-go="set">Terminer</button></div></div>';
   }
@@ -1103,6 +1205,7 @@ function lGo(ws,again){
   if(!ws.length)return;const p=lPlan(ws.length,LC.d);let seq=[];
   for(let i=0;i<p.ps;i++){let a=shuf(ws);if(i&&a.length>1&&a[0]===seq[seq.length-1])a.push(a.shift());seq=seq.concat(a)}
   LN={ph:'show',ws,again,found:new Set(),hint:new Set(),hw:'',seq,t:p.t*1000,i:-1,el:-3000,cd:0,last:performance.now(),paused:false,out:false};
+  preDef(ws);
   $('show').hidden=false;$('show').className='';$('b-shp').textContent='Pause';$('stage').innerHTML='';document.body.style.overflow='hidden';
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{if(LN&&LN.ph==='show')wake=w;else w.release()}).catch(()=>{})}catch(e){}
   clearInterval(shT);shT=setInterval(shTick,50);shTick();
@@ -1118,7 +1221,8 @@ function shWord(w){
     else if(k===3){x=rnd(-1,1)*innerWidth*.7;y=rnd(-1,1)*innerHeight*.5;r=rnd(-240,240);z=1.4} // éparpillés
     else{y=(i%2?1:-1)*innerHeight*.5;r=(i%2?1:-1)*90;z=.8}                     // un sur deux
     return `<div class="tl" style="--x:${x|0}px;--y:${y|0}px;--r:${r|0}deg;--z:${z};--d:${d|0}ms;--w:${(o*step)|0}ms;--o:${Math.min(260,ms*.15)|0}ms;--ox:${(m*30)|0}px;--oy:${(up*innerHeight*.35)|0}px;--or:${(m*25)|0}deg">${c}<small>${PTS[c]||''}</small></div>`}).join('')
-    +`</div><div id="shsub">${n} lettres · ${[...w].reduce((a,c)=>a+(PTS[c]||0),0)} points</div>`;
+    +`</div><div id="shsub">${n} lettres · ${[...w].reduce((a,c)=>a+(PTS[c]||0),0)} points</div>`+(ms>=3000?'<div id="shdef"></div>':'');
+  if(ms>=3000)getDef(w).then(e=>{const t=defLine(e),el=$('shdef');if(t&&el&&LN&&LN.ph==='show'&&LN.seq[LN.i]===w)el.innerHTML='<span>'+esc(t)+'</span>'},()=>{});
 }
 function shTick(){
   if(!LN||LN.ph!=='show'){clearInterval(shT);return}
