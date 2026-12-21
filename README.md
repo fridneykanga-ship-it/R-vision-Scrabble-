@@ -4,10 +4,10 @@ Application personnelle pour réviser les mots du Scrabble (ODS) et compter les 
 
 ## Fonctions
 
-- **Réviser** : les lettres mélangées sur des jetons, retrouver le mot. Les mots ratés reviennent plus souvent (5 niveaux, révisions espacées). Choix de la longueur (4, 5, 6, 7, 8 lettres ou un mélange) et terminaisons (-IN, -INE, -ATE, -ITE, -BLE…), une seule ou plusieurs mélangées. Choix des mots proposés : nouveaux, mélange (2 nouveaux pour 1 à revoir) ou à revoir. Entraînement libre pour rejouer les mots du jour, ses erreurs ou tous les mots déjà étudiés.
+- **Réviser** : les lettres mélangées sur des jetons, retrouver le mot. Les mots ratés reviennent plus souvent (5 niveaux, révisions espacées). Choix de la longueur (4, 5, 6, 7, 8 lettres ou un mélange) et terminaisons (-IN, -INE, -ATE, -ITE, -BLE…), une seule ou plusieurs mélangées. Choix des mots proposés : nouveaux, mélange (2 nouveaux pour 1 à revoir) ou à revoir. Entraînement libre pour rejouer les mots du jour, ses erreurs ou tous les mots déjà étudiés, avec les terminaisons de son choix, même si elles ont été apprises séparément.
 - **Sessions** : rien ne démarre tout seul. On touche « Commencer la session » et « Arrêter la session » quand on veut, même en changeant de mode, de catégorie ou de longueur.
 - **Objectif du jour** : 20, 50, 100 mots ou sans limite. Une fois atteint, l'appli s'arrête et propose de continuer ou de s'arrêter là.
-- **Apprendre** : diaporama animé de 5 à 30 mots sur des jetons (30 s à 5 min), puis l'appli demande les mots retenus. Les mots oubliés peuvent repasser.
+- **Apprendre** : diaporama animé de 5 à 30 mots sur des jetons (30 s à 5 min), avec la longueur et les terminaisons de son choix, puis l'appli demande les mots retenus. Les mots oubliés peuvent repasser.
 - **Définitions** : cherchées dans le [Wiktionnaire](https://fr.wiktionary.org) quand un mot s'affiche, puis gardées sur le téléphone. Aucune définition inventée : si le mot n'y est pas, l'appli le dit.
 - **Modes** : Classique (avec indice et chrono par mot), Rallonge (tirage + une lettre du plateau), Toutes les anagrammes d'un tirage, Sprint de 2 minutes.
 - **Verbes** : conjugaison d'un verbe à tous les temps (749 verbes courants, valables à l'ODS), format Scrabble, ajout de toutes les formes d'un verbe à la liste, quiz de conjugaison (réponse écrite ou QCM), verbes repérés dans la liste de mots.

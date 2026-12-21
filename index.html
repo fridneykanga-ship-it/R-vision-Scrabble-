@@ -119,6 +119,13 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #objinfo{margin:0 0 4px;font-size:14px;color:var(--soft)}
 #quiz.done .row:not(#nextrow),#quiz.done #chrow{display:none}
 #defs:empty,#adefs:empty{display:none}
+#nolist{margin-top:12px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 2px var(--tile);font-size:15px;line-height:1.45}
+#nolist b{letter-spacing:1px}
+#ahint.warn{color:var(--tile);font-weight:700;font-size:16px}
+#learn .ends button{flex:none;min-height:42px;padding:0 11px}
+#learn .ends button small{opacity:.7;margin-left:4px;font-size:12px}
+#learn .ends button.nil{opacity:.45}
+#lendf{display:flex;gap:8px;margin:8px 0 4px}#lendf input{flex:1;min-height:46px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;text-transform:uppercase}
 .dfw{background:var(--card);border-radius:14px;padding:12px 16px;margin-top:12px;text-align:left;font-size:15px;line-height:1.45}
 .dfw h4{margin:0 0 4px;font:700 18px 'Roboto Slab',serif;color:var(--tile)}
 .dfw h4 small{font:400 13px Archivo,sans-serif;color:var(--soft);margin-left:6px}
@@ -201,7 +208,8 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <p id="hint"></p>
 <div id="timer" hidden><i></i><span></span></div>
 <form id="qf"><input id="ans" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Ta réponse" aria-label="Ta réponse"></form>
-<div class="row"><button class="pri" id="b-ok">Valider</button><button class="sec" id="b-mix">Mélanger</button></div>
+<div id="nolist" role="status" hidden></div>
+<div class="row"><button class="pri" id="b-ok" type="submit" form="qf">Valider</button><button class="sec" id="b-mix">Mélanger</button></div>
 <div class="row"><button class="sec" id="b-hint">Indice</button><button class="sec" id="b-show">Je sèche</button></div>
 <div id="chrow"><span>Chrono par mot :</span><button data-t="0">Non</button><button data-t="15">15 s</button><button data-t="30">30 s</button><button data-t="60">60 s</button></div>
 <div id="fb"></div>
@@ -217,7 +225,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <div id="arack"></div>
 <p id="ahint"></p>
 <form id="aform"><input id="aans" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Ta réponse" aria-label="Ta réponse"></form>
-<div class="row"><button class="pri" id="b-aok">Valider</button><button class="sec" id="b-amix">Mélanger</button></div>
+<div class="row"><button class="pri" id="b-aok" type="submit" form="aform">Valider</button><button class="sec" id="b-amix">Mélanger</button></div>
 <div class="row"><button class="sec" id="b-ahint">Indice</button><button class="sec" id="b-aend">Je sèche</button></div>
 <div id="afound"></div>
 <div id="afb"></div>
@@ -616,11 +624,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDef()});
 function shuffle(w){let a=[...w];for(let t=0;t<12;t++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.join('')!==w||new Set(a).size<2)break}return a}
 function buildQueue(){
   const now=Date.now(),v=Object.values(W);
-  if(PR[cat]){
-    // Mode « rejouer » : mots déjà étudiés, mélangés, sans toucher aux niveaux
-    const c=v.filter(x=>PR[cat].f(x)&&lenOk(x.w)&&!SEEN.has(x.w));
-    for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}
-    queue=c.map(x=>x.w).slice(0,30);return;
+  if(PR[rp]){
+    // Mode « rejouer » : mots déjà étudiés, mélangés, avec les terminaisons et longueurs choisies, sans toucher aux niveaux
+    queue=shuf(v.filter(x=>PR[rp].f(x)&&selOk(x)&&!SEEN.has(x.w))).map(x=>x.w).slice(0,30);return;
   }
   // Nouveaux mots tirés au hasard, autant de chaque terminaison (ou de chaque longueur en Général)
   const ends=selEnds(),ok=v.filter(selOk),g={};
@@ -628,12 +634,12 @@ function buildQueue(){
   const N=30,fresh=[];let ks=shuf(Object.keys(g));
   if(SRC!=='due')for(let n=0;fresh.length<N&&ks.length;n++){const L=ks[n%ks.length],p=g[L],r=Math.floor(Math.random()*p.length);fresh.push(p[r]);p[r]=p[p.length-1];p.pop();if(!p.length)ks=ks.filter(z=>z!==L)}
   // Mots à revoir : ceux qui attendent depuis le plus longtemps d'abord
-  const rev=SRC==='new'?[]:shuf(ok.filter(x=>x.s&&x.due<=now).sort((a,b)=>a.due-b.due).slice(0,N));
+  const old=ok.filter(x=>x.s&&!SEEN.has(x.w)),rev=SRC==='new'?[]:shuf(old.filter(x=>x.due<=now).sort((a,b)=>a.due-b.due).slice(0,N));
   const nw=shuf(fresh),out=[];
   // Mélange : 2 nouveaux mots pour 1 mot à revoir, pour ne pas retomber toujours sur les mêmes
   while(out.length<N&&(nw.length||rev.length)){if(nw.length)out.push(nw.pop());if(nw.length)out.push(nw.pop());if(rev.length)out.push(rev.pop())}
-  // Terminaisons : quand il n'y a plus ni nouveau mot ni révision, on rejoue ceux vus il y a le plus longtemps
-  if(!out.length&&ends.length&&SRC==='mix')out.push(...shuf(ok.filter(x=>(x.l||0)<today0()).sort((a,b)=>(a.l||0)-(b.l||0)).slice(0,N)));
+  // Puis tous les autres mots déjà vus (même appris aujourd'hui, même appris séparément), les plus anciens d'abord
+  if(SRC==='due'?out.length<N:SRC==='mix'&&!out.length)out.push(...shuf(old.filter(x=>x.due>now).sort((a,b)=>(a.l||0)-(b.l||0)).slice(0,N-out.length)));
   queue=out.map(x=>x.w).slice(0,N);
 }
 function drawRack(){
@@ -642,28 +648,28 @@ function drawRack(){
 function next(){
   if(MODE!=='classic')return;
   if(!ON){showStart();return}
-  if(!PR[cat]&&objHit()){showDone();return}
-  stopT();hintN=0;
+  if(!PR[rp]&&objHit()){showDone();return}
+  stopT();hintN=0;$('nolist').hidden=true;
   defsInto($('defs'),[]);$('quiz').classList.remove('done');answered=false;$('fb').className='';$('fb').innerHTML='';$('nextrow').hidden=true;$('ans').value='';
-  if(!queue.length)buildQueue();
+  queue=queue.filter(w=>W[w]);if(!queue.length)buildQueue();
   const has=Object.keys(W).length;
   if(!queue.length){
     cur=null;$('quiz').hidden=true;$('none').hidden=false;
-    if(PR[cat]&&SEEN.size){$('none').innerHTML='<strong>Tu as tout rejoué</strong>'+plural(SG,'mot')+' trouvé'+(SG>1?'s':'')+', '+plural(SK,'mot')+' raté'+(SK>1?'s':'')+'.<div class="row" style="margin-top:14px"><button class="pri" data-again="1">Recommencer</button><button class="sec" data-end="1">M\'arrêter là</button></div>';return}
-    if(PR[cat]){$('none').innerHTML='<strong>Rien à rejouer ici'+(LENS.size?' en '+lensTxt():'')+'</strong>'+PR[cat].empty;return}
     const ok=Object.values(W).filter(selOk),lt=(cat?' en '+endsTxt():'')+(LENS.size?' de '+lensTxt():'');
+    if(SEEN.size&&(PR[rp]||(SRC!=='new'&&ok.length))){$('none').innerHTML='<strong>Tu as tout '+(PR[rp]?'rejoué':'revu')+esc(lt)+'</strong>'+plural(SG,'mot')+' trouvé'+(SG>1?'s':'')+', '+plural(SK,'mot')+' raté'+(SK>1?'s':'')+'.<div class="row" style="margin-top:14px"><button class="pri" data-again="1">Recommencer</button><button class="sec" data-end="1">M\'arrêter là</button></div>';return}
+    if(PR[rp]){$('none').innerHTML='<strong>Rien à rejouer ici'+esc(lt)+'</strong>'+(lt?'Choisis une autre longueur ou une autre terminaison.':PR[rp].empty);return}
     const go=(k,t)=>'<div class="row" style="margin-top:14px"><button class="pri" data-src="'+k+'">'+t+'</button></div>';
     $('none').innerHTML=!has?'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.'
       :!ok.length?'<strong>Aucun mot'+esc(lt)+'</strong>Choisis une autre longueur ou une autre terminaison, ou ajoute des mots dans « Ajouter ».'
       :SRC==='new'?'<strong>Tu as déjà vu tous les mots'+esc(lt)+'</strong>Ajoute une longueur ou une terminaison pour en avoir d\'autres, ou revois ceux-ci.'+go('mix','Passer en Mélange')
-      :ok.some(x=>!x.s)?'<strong>Rien à revoir pour le moment</strong>Tes révisions sont à jour'+esc(lt)+'.'+go('new','Voir de nouveaux mots')
+      :ok.some(x=>!x.s)?'<strong>Pas encore de mot étudié'+esc(lt)+'</strong>Commence par en apprendre quelques-uns.'+go('new','Voir de nouveaux mots')
       :'<strong>Tout est révisé pour aujourd\'hui</strong>Reviens demain, ou ajoute de nouveaux mots.';
     return;
   }
   $('quiz').hidden=false;$('none').hidden=true;
   cur=queue.shift();drawRack();startT();preDef([cur]);
   const n=anag(cur).length;
-  $('hint').textContent=(PR[cat]?'Entraînement libre · ':(W[cur].s?'À revoir · ':'Nouveau mot · ')+(cat?'en -'+selEnds().filter(c=>endOk(cur,c)).join(', -')+' · ':''))+cur.length+' lettres'+(n>1?' · '+n+' mots possibles dans ta liste':'');
+  $('hint').textContent=(PR[rp]?'Entraînement libre · ':!W[cur].s?'Nouveau mot · ':W[cur].due<=Date.now()?'À revoir · ':'Déjà vu · ')+(cat?'en -'+selEnds().filter(c=>endOk(cur,c)).join(', -')+' · ':'')+cur.length+' lettres'+(n>1?' · '+n+' mots possibles dans ta liste':'');
   if(view==='rev')$('ans').focus({preventScroll:true});
 }
 const anag=w=>{const k=key(w);return Object.keys(W).filter(x=>x.length===w.length&&key(x)===k).sort()};
@@ -688,17 +694,17 @@ function showDone(){
 let RETRY=new Set();
 function again(w){if(RETRY.has(w))return;RETRY.add(w);if(queue.length<10){const c=cur,q=queue;buildQueue();queue=[...q,...queue.filter(x=>x!==c&&!q.includes(x))]}queue.splice(Math.min(10,queue.length),0,w)}
 function grade(good,why){
-  const x=W[cur];if(!x)return;answered=true;stopT();
+  const x=W[cur];if(!x){cur=null;next();return}answered=true;stopT();$('nolist').hidden=true;
   const now=Date.now();if(!x.s)x.s=now;logDay();
   const wasDue=x.due<=now;if(!SEEN.has(cur)){SEEN.add(cur);good?SG++:SK++}
-  if(!PR[cat]){const o=obj();if((x.l||0)<today0())o.c++;saveOB()}
+  if(!PR[rp]){const o=obj();if((x.l||0)<today0())o.c++;saveOB()}
   x.l=now;updSes();
-  if(PR[cat]){if(good)x.ok++;else{x.ko++;again(cur)}}
+  if(PR[rp]){if(good)x.ok++;else{x.ko++;again(cur)}}
   else{
-  // En catégorie, un mot trouvé avant sa date de révision ne monte pas de niveau (sinon il serait validé trop vite)
+  // Un mot trouvé avant sa date de révision ne monte pas de niveau (sinon il serait validé trop vite)
   // Trouvé avec un indice : réussi, mais le mot ne monte pas de niveau (il revient demain)
   if(good&&hintN){x.ok++;if(wasDue)x.due=now+DAY}
-  else if(good){x.ok++;if(!cat||wasDue){x.box=Math.min(5,x.box+1);x.due=now+GAP[x.box]*DAY;if(x.box>=4&&!x.m)x.m=now}}
+  else if(good){x.ok++;if(wasDue){x.box=Math.min(5,x.box+1);x.due=now+GAP[x.box]*DAY;if(x.box>=4&&!x.m)x.m=now}}
   else{x.ko++;x.box=1;x.due=Date.now();again(cur)}
   }
   put(cur);
@@ -713,11 +719,14 @@ function check(){
   if(!cur)return;if(answered){next();return}
   const a=norm($('ans').value);if(!a)return;
   const good=a.length===cur.length&&key(a)===key(cur)&&!!W[a];
-  if(!good&&key(a)===key(cur)&&a.length===cur.length){$('hint').textContent='« '+a+' » n\'est pas dans ta liste. Essaie encore.';return}
+  // Bonnes lettres, mais mot absent de la liste (ex. PARTIE pour PIRATE) : on l'explique et on propose de l'ajouter
+  if(!good&&key(a)===key(cur)){$('nolist').innerHTML='<b>'+a+'</b> utilise les bonnes lettres, mais ce mot n\'est pas dans ta liste : je ne peux pas le valider tout seul.<div class="row"><button class="pri" data-nl="'+a+'">Ajouter et valider</button><button class="sec" data-nl="">Chercher un autre mot</button></div><div style="margin-top:8px;font-size:13px;color:var(--soft)">Ajoute-le seulement si tu es sûr qu\'il est dans l\'ODS.</div>';$('nolist').hidden=false;return}
   grade(good);
 }
 $('qf').addEventListener('submit',e=>{e.preventDefault();check()});
-$('b-ok').addEventListener('click',check);
+$('ans').addEventListener('input',()=>{$('nolist').hidden=true});
+$('nolist').addEventListener('click',e=>{const b=e.target.closest('[data-nl]');if(!b||!cur||answered)return;const w=b.dataset.nl;$('nolist').hidden=true;
+  if(w){if(!W[w])W[w]={w,box:1,due:Date.now(),ok:0,ko:0,add:Date.now()};grade(true)}else{$('ans').value='';$('ans').focus({preventScroll:true})}});
 $('b-mix').addEventListener('click',()=>cur&&!answered&&drawRack());
 $('b-show').addEventListener('click',()=>cur&&!answered&&grade(false));
 $('b-next').addEventListener('click',next);
@@ -990,7 +999,7 @@ const PR={
   ':err':{n:'Mes erreurs',f:x=>x.ko>0,empty:'Tu n\'as encore raté aucun mot. Bravo !',info:'Les mots que tu as déjà ratés au moins une fois'},
   ':seen':{n:'Déjà étudiés',f:x=>!!x.s,empty:'Tu n\'as encore étudié aucun mot.',info:'Tous les mots que tu as déjà étudiés'}
 };
-const prCount=k=>Object.values(W).filter(x=>PR[k].f(x)&&lenOk(x.w)).length;
+const prCount=k=>Object.values(W).filter(x=>PR[k].f(x)&&selOk(x)).length;
 
 // ---- modes : Classique, Rallonge (tirage + 1), Toutes les anagrammes, Sprint 2 min ----
 let MODE='classic';try{MODE=localStorage.getItem('scrab-mode')||'classic'}catch(e){}
@@ -1038,23 +1047,24 @@ function aNext(){
 function aCount(){const r=A.sols.length-A.found.length;
   $('ahint').textContent=A.found.length+' trouvé'+(A.found.length>1?'s':'')+' sur '+A.sols.length+(r?' · encore '+r:'');
   $('afound').innerHTML=A.found.map(w=>`<span>${esc(w)}</span>`).join('')}
+let nT=null;const aNo=t=>{const h=$('ahint');h.textContent=t;h.classList.add('warn');clearTimeout(nT);nT=setTimeout(()=>h.classList.remove('warn'),4000)};
 function aCheck(){
   if(!A)return;if(!$('anextrow').hidden){aNext();return}
   const a=norm($('aans').value);if(!a)return;$('aans').value='';
   if(S&&MODE==='sprint'){
     if(A.sols.includes(a)){S.score++;sesN++;updSes();sprintWord()}
-    else $('ahint').textContent='Non, essaie encore · '+S.score+' trouvé'+(S.score>1?'s':'');
+    else aNo('« '+a+' » : non, essaie encore · '+S.score+' trouvé'+(S.score>1?'s':''));
     return;
   }
   if(MODE==='plus1'){
     if(A.sols.includes(a)){logDay();aDone(true)}
-    else $('ahint').textContent=a.length!==A.rack.length+1?'Il faut un mot de '+(A.rack.length+1)+' lettres.':!contains(a,A.rack)?'Ce mot n\'utilise pas toutes les lettres du tirage.':'« '+a+' » n\'est pas dans ta liste.';
+    else aNo(a.length!==A.rack.length+1?'Il faut un mot de '+(A.rack.length+1)+' lettres.':!contains(a,A.rack)?'Ce mot n\'utilise pas toutes les lettres du tirage.':'« '+a+' » n\'est pas dans ta liste.');
     return;
   }
   if(MODE==='all'){
-    if(A.found.includes(a)){$('ahint').textContent='« '+a+' » est déjà trouvé.';return}
+    if(A.found.includes(a)){aNo('« '+a+' » est déjà trouvé.');return}
     if(A.sols.includes(a)){A.found.push(a);logDay();aCount();if(A.found.length===A.sols.length)aDone(true)}
-    else $('ahint').textContent=(key(a)===A.rack?'« '+a+' » n\'est pas dans ta liste.':'Ce mot n\'a pas exactement ces lettres.')+' · '+A.found.length+'/'+A.sols.length;
+    else aNo((key(a)===A.rack?'« '+a+' » n\'est pas dans ta liste.':'Ce mot n\'a pas exactement ces lettres.')+' · '+A.found.length+'/'+A.sols.length);
   }
 }
 function aDone(good){
@@ -1067,7 +1077,6 @@ function aDone(good){
   $('b-anext').focus({preventScroll:true});
 }
 $('aform').addEventListener('submit',e=>{e.preventDefault();aCheck()});
-$('b-aok').addEventListener('click',aCheck);
 $('b-amix').addEventListener('click',()=>{if(A)$('arack').innerHTML=tiles(shuf([...A.rack]),MODE==='plus1'&&!S)});
 $('b-aend').addEventListener('click',()=>{if(!A)return;if(S&&MODE==='sprint'){S.skip.push(A.rack);sprintWord();return}aDone(false)});
 $('b-anext').addEventListener('click',aNext);
@@ -1108,7 +1117,7 @@ function sprintEnd(){
 // ---- sessions : rien ne démarre sans « Commencer la session » ----
 let ON=false,sesN=0;
 const MNAME={learn:'Apprendre',classic:'Classique',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
-function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&!PR[cat]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
+function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&!PR[rp]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
 function showStart(msg){
   stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;$('learn').hidden=MODE!=='learn';$('lens').hidden=MODE==='learn'&&!!LN&&LN.ph!=='set';
   if(MODE==='learn'){$('start').hidden=true;$('alt').hidden=true;drawLearn();return}
@@ -1120,18 +1129,18 @@ function showStart(msg){
   $('alt').hidden=true;$('start').hidden=false;
   const lt=LENS.size?' · '+lensTxt():'',v=Object.values(W),now=Date.now();let what;
   if(MODE==='classic'){
-    if(PR[cat]){const n=prCount(cat);what=PR[cat].n+' : '+plural(n,'mot')+' (entraînement libre, tes niveaux ne changent pas)'}
-    else{const ok=v.filter(selOk),n=ok.filter(x=>!x.s).length,d=ok.filter(x=>x.s&&x.due<=now).length;
+    if(PR[rp]){const n=prCount(rp);what=PR[rp].n+(cat?' en '+endsTxt():'')+' : '+plural(n,'mot')+' (entraînement libre, tes niveaux ne changent pas)'}
+    else{const ok=v.filter(selOk),n=ok.filter(x=>!x.s).length,d=ok.filter(x=>x.s&&x.due<=now).length,a=ok.length-n;
       const tn=n.toLocaleString('fr-FR')+(n>1?' nouveaux mots':' nouveau mot'),td=d.toLocaleString('fr-FR')+' à revoir';
-      what=(cat?'Mots en '+endsTxt():'Tous tes mots')+' : '+(SRC==='new'?tn:SRC==='due'?td:tn+' et '+td)}
+      what=(cat?'Mots en '+endsTxt():'Tous tes mots')+' : '+(SRC==='new'?tn:SRC==='due'?a.toLocaleString('fr-FR')+' déjà vu'+(a>1?'s':'')+', dont '+d.toLocaleString('fr-FR')+' à revoir aujourd\'hui':tn+' et '+td)}
   }else what=MODE==='plus1'?'Un tirage + une lettre du plateau':'Trouver tous les mots d\'un tirage';
   $('startinfo').innerHTML='<b>'+MNAME[MODE]+esc(lt)+'</b><br>'+esc(what);
-  $('objbox').hidden=MODE!=='classic'||!!PR[cat];renderObj();
+  $('objbox').hidden=MODE!=='classic'||!!PR[rp];renderObj();
   $('startmsg').textContent=msg||'';
 }
 function stopSes(msg){LN=null;ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
 function goSes(){
-  if(MODE==='classic'&&!PR[cat]&&objHit())objMore(obj().n);
+  if(MODE==='classic'&&!PR[rp]&&objHit())objMore(obj().n);
   SG=SK=0;SEEN.clear();ON=true;sesN=0;RETRY.clear();$('start').hidden=true;$('sesbar').hidden=false;updSes();
   if(MODE==='classic'){queue=[];cur=null;next()}
   else{$('alt').hidden=false;$('sprintstart').hidden=true;$('aplay').hidden=false;$('b-aend').textContent='Je sèche';aNext()}
@@ -1140,17 +1149,22 @@ $('b-go').addEventListener('click',goSes);
 $('b-stop').addEventListener('click',()=>stopSes(sesN?'Session arrêtée après '+plural(sesN,'réponse')+'.':'Session arrêtée.'));
 
 // ---- apprendre : diaporama de mots sur des jetons, puis « quels mots as-tu retenus ? » ----
-// LC : réglages {n: mots, d: durée en s, s: new|old|all}. LN : diaporama en cours {ph: set|rec|res, ws, found, ...}
-let LC={n:10,d:120,s:'new'},LN=null,shT=null,wake=null;
+// LC : réglages {n: mots, d: durée en s, s: new|old|all, e: terminaisons (vide = toutes)}. LN : diaporama en cours {ph: set|rec|res, ws, found, ...}
+let LC={n:10,d:120,s:'new',e:[]},LN=null,shT=null,wake=null;
 try{Object.assign(LC,JSON.parse(localStorage.getItem('scrab-ln')||'{}'))}catch(e){}
 const lLen=w=>LENS.size?LENS.has(w.length):w.length>=4&&w.length<=7;
-const lPool=()=>Object.values(W).filter(x=>lLen(x.w)&&(LC.s==='all'||(LC.s==='new'?!x.s:!!x.s)));
+if(!Array.isArray(LC.e))LC.e=[];
+const saveLC=()=>{try{localStorage.setItem('scrab-ln',JSON.stringify(LC))}catch(e){}};
+const lEnds=()=>LC.e.filter(c=>CATS.includes(c));
+const lBase=()=>Object.values(W).filter(x=>lLen(x.w)&&(LC.s==='all'||(LC.s==='new'?!x.s:!!x.s)));
+const lPool=()=>{const e=lEnds(),b=lBase();return e.length?b.filter(x=>e.some(c=>endOk(x.w,c))):b};
 const durT=d=>d<60?d+' s':(d/60)+' min';
 // Durée partagée entre les mots ; s'il y a du temps, chaque mot repasse (3 fois au plus)
 function lPlan(n,d){const ps=Math.max(1,Math.min(3,Math.floor(d/(n*4))));return{ps,t:d/(n*ps)}}
 const lSec=t=>(Math.round(t*10)/10).toLocaleString('fr-FR')+' s';
 function lPick(){
-  const g={};lPool().forEach(x=>(g[x.w.length]=g[x.w.length]||[]).push(x.w));
+  // Autant de mots de chaque terminaison choisie, sinon de chaque longueur
+  const g={},e=lEnds();lPool().forEach(x=>{const k=e.length?pickR(e.filter(c=>endOk(x.w,c))):x.w.length;(g[k]=g[k]||[]).push(x.w)});
   let ks=shuf(Object.keys(g));const out=[];
   for(let i=0;out.length<LC.n&&ks.length;i++){const k=ks[i%ks.length],a=g[k],r=Math.floor(Math.random()*a.length);out.push(a[r]);a[r]=a[a.length-1];a.pop();if(!a.length)ks=ks.filter(z=>z!==k)}
   return shuf(out);
@@ -1160,16 +1174,19 @@ const wl=(a,c)=>`<div class="wl ${c||''}">`+a.map(w=>`<b role="button" data-def=
 function drawLearn(){
   const e=$('learn');
   if(!LN||LN.ph==='set'){
-    const c=lPool().length,n=Math.min(LC.n,c),p=lPlan(Math.max(1,n),LC.d);
+    const b=lBase(),es=lEnds(),c=lPool().length,n=Math.min(LC.n,c),p=lPlan(Math.max(1,n),LC.d);
     e.innerHTML='<div class="box"><h3>Apprendre des mots</h3><p>Les mots défilent sur des jetons. Regarde-les bien : à la fin, tu écris ceux que tu as retenus.</p>'
+      +'<p class="endl">Terminaisons, une ou plusieurs</p><div class="chips ends"><button data-e="" aria-pressed="'+!es.length+'" class="'+(es.length?'':'on')+'">Toutes</button>'
+      +CATS.map(x=>{const k=b.filter(y=>endOk(y.w,x)).length,on=es.includes(x);return `<button data-e="${esc(x)}" aria-pressed="${on}" class="${on?'on':k?'':'nil'}">-${esc(x)}<small>${k}</small></button>`}).join('')+'</div>'
+      +'<form id="lendf"><input id="lendin" placeholder="Autre, ex. AGE" aria-label="Ajouter une terminaison" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60"><button class="sec">Ajouter</button></form>'
       +'<p class="endl">Nombre de mots</p>'+chipsL('n',[[5,'5'],[10,'10'],[20,'20'],[30,'30']])
       +'<p class="endl">Durée</p>'+chipsL('d',[[30,'30 s'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])
       +'<p class="endl">Mots</p>'+chipsL('s',[['new','Nouveaux'],['old','Déjà vus'],['all','Au hasard']])
-      +'<p style="margin-top:10px">'+(c?plural(n,'mot')+' de '+(LENS.size?lensTxt():'4 à 7 lettres')+'. '+(p.ps>1?'Chaque mot passe '+p.ps+' fois, '+lSec(p.t)+' à chaque fois.':'Chaque mot reste '+lSec(p.t)+'.')+(p.t<2?' <b style="color:var(--tile)">C\'est très rapide !</b>':''):'Aucun mot à montrer ici. Choisis une autre longueur, ou ajoute des mots.')+'</p>'
+      +'<p style="margin-top:10px">'+(c?plural(n,'mot')+' de '+(LENS.size?lensTxt():'4 à 7 lettres')+(es.length?' en '+es.map(x=>'-'+esc(x)).join(' + '):'')+'. '+(p.ps>1?'Chaque mot passe '+p.ps+' fois, '+lSec(p.t)+' à chaque fois.':'Chaque mot reste '+lSec(p.t)+'.')+(p.t<2?' <b style="color:var(--tile)">C\'est très rapide !</b>':''):'Aucun mot à montrer ici. Choisis une autre longueur, une autre terminaison ou un autre type de mots.')+'</p>'
       +(c?'<div class="row"><button class="pri" data-go="new">Lancer le diaporama</button></div>':'')+'</div>';
   }else if(LN.ph==='rec'){
     e.innerHTML='<div class="box"><h3>Quels mots as-tu retenus ?</h3><p id="lcnt"></p><form id="lform"><input id="lans" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Écris un mot" aria-label="Un mot retenu"></form><p id="lmsg2" role="status"></p><div id="lhint"></div><div id="lfound"></div>'
-      +'<div class="row"><button class="pri" data-go="ok">Valider</button><button class="sec" data-go="hint">Indice</button></div><div class="row"><button class="sec" data-go="end">J\'ai terminé</button></div></div>';
+      +'<div class="row"><button class="pri" type="submit" form="lform">Valider</button><button class="sec" data-go="hint">Indice</button></div><div class="row"><button class="sec" data-go="end">J\'ai terminé</button></div></div>';
     drawFound();
   }else{
     const ok=LN.ws.filter(w=>LN.found.has(w)),no=LN.ws.filter(w=>!LN.found.has(w)),r=ok.length/LN.ws.length;
@@ -1192,14 +1209,19 @@ function lHint(){
   const r=LN.ws.filter(w=>!LN.found.has(w)&&w!==LN.hw);if(r.length)LN.hw=pickR(r);if(!LN.hw)return;
   LN.hint.add(LN.hw);$('lhint').innerHTML='<div class="wl mini">'+tiles(shuffle(LN.hw))+'</div>';$('lmsg2').textContent='Remets ces lettres dans l\'ordre.';$('lans').focus({preventScroll:true});
 }
-// Fin : un mot nouveau devient « étudié ». Retenu sans indice = niveau 2 (revu demain), oublié = niveau 1. Les mots déjà étudiés ne changent pas de niveau.
+// Dès la fin du diaporama, les mots montrés comptent comme étudiés (niveau 1), même si on quitte avant d'avoir terminé
+function lSeen(){
+  LN.nw=new Set();if(LN.again)return;const now=Date.now(),o=obj();
+  for(const w of LN.ws){const x=W[w];if(!x)continue;if((x.l||0)<today0())o.c++;if(!x.s){LN.nw.add(w);x.s=x.due=now}x.l=now}
+  saveOB();saveLocal();stat();renderCats();
+}
+// Fin : un mot nouveau retenu sans indice passe au niveau 2 (revu demain), sinon il reste au niveau 1. Les mots déjà étudiés ne changent pas de niveau.
 function lEnd(){
-  const now=Date.now(),o=obj();
+  const now=Date.now();
   for(const w of LN.ws){const x=W[w];if(!x||LN.again)continue;
-    if((x.l||0)<today0())o.c++;
-    if(!x.s){x.s=now;if(LN.found.has(w)&&!LN.hint.has(w)){x.box=2;x.due=now+GAP[2]*DAY;x.ok++}else x.due=now}
-    x.l=now;logDay()}
-  saveOB();saveLocal();LN.ph='res';stat();renderCats();showStart();window.scrollTo(0,0);
+    if(LN.nw.has(w)&&LN.found.has(w)&&!LN.hint.has(w)){x.box=2;x.due=now+GAP[2]*DAY;x.ok++}
+    logDay()}
+  saveLocal();LN.ph='res';stat();renderCats();showStart();window.scrollTo(0,0);
 }
 function lGo(ws,again){
   if(!ws.length)return;const p=lPlan(ws.length,LC.d);let seq=[];
@@ -1233,7 +1255,7 @@ function shTick(){
   $('shbar').firstElementChild.style.transform='scaleX('+Math.max(0,1-Math.max(0,LN.el)/tot)+')';
   if(LN.el<0){const c=Math.ceil(-LN.el/1000);if(c!==LN.cd){LN.cd=c;$('shn').textContent='Prépare-toi';$('stage').innerHTML='<div id="shcount">'+c+'</div>'}return}
   const i=Math.floor(LN.el/LN.t);
-  if(i>=LN.seq.length){shClose();LN.ph='rec';showStart();window.scrollTo(0,0);$('lans').focus({preventScroll:true});return}
+  if(i>=LN.seq.length){shClose();LN.ph='rec';lSeen();showStart();window.scrollTo(0,0);$('lans').focus({preventScroll:true});return}
   if(i!==LN.i){LN.i=i;LN.out=false;shWord(LN.seq[i]);$('shn').textContent='Mot '+(i+1)+' / '+LN.seq.length}
   else if(!LN.out&&LN.el-i*LN.t>LN.t-Math.min(300,LN.t*.17)){LN.out=true;$('shw').querySelectorAll('.tl').forEach(t=>t.style.setProperty('--w','0ms'));$('shw').classList.add('out')}
 }
@@ -1242,13 +1264,14 @@ function shPause(v){if(!LN||LN.ph!=='show')return;LN.paused=v;$('show').classLis
 $('b-shp').addEventListener('click',()=>shPause(!LN.paused));
 $('b-shx').addEventListener('click',()=>{shClose();LN=null;showStart()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)shPause(true)});
-$('learn').addEventListener('submit',e=>{e.preventDefault();lCheck()});
+$('learn').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lform'){lCheck();return}
+  const l=addCats($('lendin').value);if(!l.length)return;LC.e=[...new Set([...lEnds(),...l])];saveLC();saveCats();renderCats();drawLearn()});
 $('learn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.k){LC[b.dataset.k]=b.dataset.k==='s'?b.dataset.v:+b.dataset.v;try{localStorage.setItem('scrab-ln',JSON.stringify(LC))}catch(x){}drawLearn();return}
+  if(b.dataset.e!==undefined){const c=b.dataset.e,l=lEnds();LC.e=!c?[]:l.includes(c)?l.filter(x=>x!==c):[...l,c];saveLC();drawLearn();return}
+  if(b.dataset.k){LC[b.dataset.k]=b.dataset.k==='s'?b.dataset.v:+b.dataset.v;saveLC();drawLearn();return}
   const g=b.dataset.go;
-  if(g==='new')lGo(lPick());else if(g==='miss')lGo(LN.ws.filter(w=>!LN.found.has(w)),true);
-  else if(g==='ok')lCheck();else if(g==='hint')lHint();else if(g==='end')lEnd();else if(g==='set'){LN=null;showStart()}
-  if(g==='new'&&!LN)showStart();
+  if(g==='new'){const l=lPick();if(l.length)lGo(l);else{LN=null;showStart()}}else if(g==='miss')lGo(LN.ws.filter(w=>!LN.found.has(w)),true);
+  else if(g==='hint')lHint();else if(g==='end')lEnd();else if(g==='set'){LN=null;showStart()}
 });
 
 // ---- verbes : moteur de conjugaison ----
@@ -1582,32 +1605,35 @@ function renderStats(){
 }
 
 // ---- catégories par terminaison ----
-// cat = '' (Général), un mode « rejouer » (:today…) ou une ou plusieurs terminaisons séparées par des virgules (ATE,ITE,BLE)
-let cat='',SRC='mix',CATS=['IN','INE','ATE','ITE','BLE','ARE','IRE','IR','ALE','ILE','EUR','OIR','ON','AN','ISE','OSE','USE'];
-try{const c=JSON.parse(localStorage.getItem('scrab-cats')||'null');if(Array.isArray(c))CATS=c;cat=localStorage.getItem('scrab-cat')||''}catch(e){}
-if(cat&&!PR[cat])cat=cat.split(',').filter(c=>CATS.includes(c)).join(',');
+// cat = '' (toutes) ou une ou plusieurs terminaisons séparées par des virgules (ATE,ITE,BLE)
+// rp = '' (programme normal) ou un mode « rejouer » (:today, :err, :seen). Les deux se combinent.
+let cat='',rp='',SRC='mix',CATS=['IN','INE','ATE','ITE','BLE','ARE','IRE','IR','ALE','ILE','EUR','OIR','ON','AN','ISE','OSE','USE'];
+try{const c=JSON.parse(localStorage.getItem('scrab-cats')||'null');if(Array.isArray(c))CATS=c;cat=localStorage.getItem('scrab-cat')||'';rp=localStorage.getItem('scrab-pr')||''}catch(e){}
+if(PR[cat]){rp=cat;cat=''}if(!PR[rp])rp='';
+if(cat)cat=cat.split(',').filter(c=>CATS.includes(c)).join(',');
 try{const x=localStorage.getItem('scrab-src');if(['new','mix','due'].includes(x))SRC=x}catch(e){}
-const selEnds=()=>cat&&!PR[cat]?cat.split(','):[];
+const selEnds=()=>cat?cat.split(','):[];
 const endOk=(w,c)=>w.endsWith(c)&&w.length>c.length;
 const selOk=x=>{const e=selEnds();return lenOk(x.w)&&(!e.length||e.some(c=>endOk(x.w,c)))};
 const endsTxt=()=>selEnds().map(c=>'-'+c).join(' + ');
-const saveCats=()=>{try{localStorage.setItem('scrab-cats',JSON.stringify(CATS));localStorage.setItem('scrab-cat',cat)}catch(e){}};
-const inCat=c=>Object.keys(W).filter(w=>endOk(w,c)&&lenOk(w)).length;
+const saveCats=()=>{try{localStorage.setItem('scrab-cats',JSON.stringify(CATS));localStorage.setItem('scrab-cat',cat);localStorage.setItem('scrab-pr',rp)}catch(e){}};
 function renderCats(){
-  $('cats').innerHTML=`<button data-c="" class="${cat?'':'on'}">Général</button>`+Object.keys(PR).map(k=>`<button data-c="${k}" class="pr ${k===cat?'on':''}">${PR[k].n}<small>${prCount(k).toLocaleString('fr-FR')}</small></button>`).join('');
-  const sel=selEnds();
-  $('ends').innerHTML=CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${sel.includes(c)}" class="${sel.includes(c)?'on':''}">-${esc(c)}<small>${inCat(c)}</small></button>`).join('');
+  $('cats').innerHTML=`<button data-c="" class="${rp?'':'on'}">Programme</button>`+Object.keys(PR).map(k=>`<button data-c="${k}" class="pr ${k===rp?'on':''}">${PR[k].n}<small>${prCount(k).toLocaleString('fr-FR')}</small></button>`).join('');
+  // Le nombre à côté d'une terminaison suit le choix en cours : mots à rejouer, déjà vus ou jamais vus
+  const sel=selEnds(),v=Object.values(W).filter(x=>lenOk(x.w)&&(PR[rp]?PR[rp].f(x):SRC==='due'?x.s:SRC==='new'?!x.s:true));
+  $('ends').innerHTML=`<button data-c="" aria-pressed="${!sel.length}" class="${sel.length?'':'on'}">Toutes</button>`+CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${sel.includes(c)}" class="${sel.includes(c)?'on':''}">-${esc(c)}<small>${v.filter(x=>endOk(x.w,c)).length}</small></button>`).join('');
   $('catlist').innerHTML=CATS.map(c=>`<button data-x="${esc(c)}" aria-label="Supprimer la catégorie ${esc(c)}">-${esc(c)} ✕</button>`).join('');
-  const lt=LENS.size?' de '+lensTxt():'';
-  $('catinfo').textContent=PR[cat]?PR[cat].info+lt+', mélangés. Entraînement libre : tes niveaux ne changent pas.':{new:'Seulement des mots jamais vus',mix:'2 nouveaux mots pour 1 mot à revoir',due:'Seulement les mots déjà vus, à revoir aujourd\'hui'}[SRC]+(cat?', en '+endsTxt():'')+lt+'.';
-  $('srcs').hidden=!!PR[cat];[...$('srcs').children].forEach(b=>{b.classList.toggle('on',b.dataset.s===SRC);b.setAttribute('aria-pressed',b.dataset.s===SRC)});
+  const lt=(cat?', en '+endsTxt():'')+(LENS.size?' de '+lensTxt():'');
+  $('catinfo').textContent=PR[rp]?PR[rp].info+lt+', mélangés. Entraînement libre : tes niveaux ne changent pas.':{new:'Seulement des mots jamais vus',mix:'2 nouveaux mots pour 1 mot à revoir',due:'Tous les mots déjà vus, ceux à revoir aujourd\'hui d\'abord'}[SRC]+lt+'.';
+  $('srcs').hidden=!!PR[rp];[...$('srcs').children].forEach(b=>{b.classList.toggle('on',b.dataset.s===SRC);b.setAttribute('aria-pressed',b.dataset.s===SRC)});
 }
 function setCat(c){cat=c;saveCats();renderCats();stopSes()}
+function addCats(t){const l=[...new Set(t.split(/[^\p{L}]+/u).map(norm).filter(Boolean))];for(const c of l)if(!CATS.includes(c))CATS.push(c);return l}
 function setSrc(k){SRC=k;try{localStorage.setItem('scrab-src',k)}catch(e){}renderCats();stopSes()}
 $('srcs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSrc(b.dataset.s)});
-$('ends').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.c;if(!c)return;const l=selEnds();setCat((l.includes(c)?l.filter(x=>x!==c):[...l,c]).join(','))});
-$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)});
-$('b-cat').addEventListener('click',()=>{const l=[...new Set($('catin').value.split(/[^\p{L}]+/u).map(norm).filter(Boolean))];if(!l.length)return;for(const c of l)if(!CATS.includes(c))CATS.push(c);$('catin').value='';setCat([...new Set([...selEnds(),...l])].join(','))});
+$('ends').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.c;if(c===undefined)return;if(!c){setCat('');return}const l=selEnds();setCat((l.includes(c)?l.filter(x=>x!==c):[...l,c]).join(','))});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rp=b.dataset.c;setCat(cat)}});
+$('b-cat').addEventListener('click',()=>{const l=addCats($('catin').value);if(!l.length)return;$('catin').value='';setCat([...new Set([...selEnds(),...l])].join(','))});
 $('catlist').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.x;if(c===undefined)return;const l=selEnds(),was=l.includes(c);CATS=CATS.filter(x=>x!==c);if(was)cat=l.filter(x=>x!==c).join(',');saveCats();renderCats();if(was)stopSes();else if(!ON)showStart()});
 
 for(const id of['b-l5','b-l7'])$(id).addEventListener('click',async e=>{
@@ -1625,7 +1651,7 @@ async function import7(){
     saveCats();addWords(list);if(!saveErr)localStorage.setItem('scrab-l7','1');renderCats();if(!ON)showStart()}catch(e){}
 }
 // ---- sauvegarde complète ----
-const BK_KEYS=['scrab-ln','scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
+const BK_KEYS=['scrab-pr','scrab-ln','scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
 $('b-save').addEventListener('click',async()=>{
   saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
   for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}
