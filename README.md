@@ -20,6 +20,7 @@ Application personnelle pour réviser les mots du Scrabble (ODS) et compter les 
 - `sw.js` : fonctionnement hors connexion
 - `icon.png` : icône de l'écran d'accueil
 - `mots-5-lettres.txt` : liste des mots de 5 lettres
+- `mots-7-lettres.txt` : 1 336 mots de 7 lettres par terminaison (-ALE, -ILE, -IRE, -EUR, -OIR, -ON, -AN, -ISE, -OSE, -USE)
 
 Les mots et la progression de l'utilisateur restent sur son téléphone : ils ne sont pas dans ce dépôt.
 

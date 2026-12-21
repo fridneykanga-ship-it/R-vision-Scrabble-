@@ -117,7 +117,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #objs button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 #objs button.on{background:var(--ink);color:var(--bg);box-shadow:none}
 #objinfo{margin:0 0 4px;font-size:14px;color:var(--soft)}
-#ends{flex-wrap:wrap}
+#ends{display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:max-content}
 #ends button{min-height:40px;padding:0 11px}
 #srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}
 #srcs button{min-height:44px;padding:0 6px;font-size:15px;background:transparent;color:var(--soft);box-shadow:inset 0 0 0 2px var(--line)}
@@ -136,7 +136,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <div id="lens" role="group" aria-label="Longueur des mots"></div>
 <div id="classicbar">
 <div id="cats" role="group" aria-label="Catégorie de révision"></div>
-<p class="endl">Terminaisons : une ou plusieurs à la fois</p>
+<p class="endl">Terminaisons, une ou plusieurs (fais glisser →)</p>
 <div id="ends" role="group" aria-label="Terminaisons"></div>
 <div id="srcs" role="group" aria-label="Mots proposés"><button data-s="new">Nouveaux</button><button data-s="mix">Mélange</button><button data-s="due">À revoir</button></div>
 <p id="catinfo"></p>
@@ -258,6 +258,7 @@ b.in{text-decoration:underline 2px var(--tile);text-underline-offset:3px}
 <h2>Listes prêtes</h2>
 <p>Des listes vérifiées, à ajouter d'un geste. Les mots déjà dans ta liste sont gardés tels quels.</p>
 <div class="row"><button class="sec" id="b-l5" data-f="mots-5-lettres.txt">Mots de 5 lettres · 8 059 mots</button></div>
+<div class="row"><button class="sec" id="b-l7" data-f="mots-7-lettres.txt">Mots de 7 lettres par terminaison · 1 336 mots</button></div>
 <div class="row"><button class="sec" id="b-lv"></button></div>
 <div id="lmsg" style="margin-top:8px;color:var(--tile);font-weight:600"></div>
 <h2>Mots à ajouter</h2>
@@ -1334,7 +1335,7 @@ function renderStats(){
 
 // ---- catégories par terminaison ----
 // cat = '' (Général), un mode « rejouer » (:today…) ou une ou plusieurs terminaisons séparées par des virgules (ATE,ITE,BLE)
-let cat='',SRC='mix',CATS=['IN','INE','ATE','ITE','BLE','ARE','IRE','IR'];
+let cat='',SRC='mix',CATS=['IN','INE','ATE','ITE','BLE','ARE','IRE','IR','ALE','ILE','EUR','OIR','ON','AN','ISE','OSE','USE'];
 try{const c=JSON.parse(localStorage.getItem('scrab-cats')||'null');if(Array.isArray(c))CATS=c;cat=localStorage.getItem('scrab-cat')||''}catch(e){}
 if(cat&&!PR[cat])cat=cat.split(',').filter(c=>CATS.includes(c)).join(',');
 try{const x=localStorage.getItem('scrab-src');if(['new','mix','due'].includes(x))SRC=x}catch(e){}
@@ -1361,15 +1362,22 @@ $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)s
 $('b-cat').addEventListener('click',()=>{const l=[...new Set($('catin').value.split(/[^\p{L}]+/u).map(norm).filter(Boolean))];if(!l.length)return;for(const c of l)if(!CATS.includes(c))CATS.push(c);$('catin').value='';setCat([...new Set([...selEnds(),...l])].join(','))});
 $('catlist').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.x;if(c===undefined)return;const l=selEnds(),was=l.includes(c);CATS=CATS.filter(x=>x!==c);if(was)cat=l.filter(x=>x!==c).join(',');saveCats();renderCats();if(was)stopSes();else if(!ON)showStart()});
 
-$('b-l5').addEventListener('click',async e=>{
+for(const id of['b-l5','b-l7'])$(id).addEventListener('click',async e=>{
   const b=e.currentTarget,m=$('lmsg');b.disabled=true;m.textContent='Chargement de la liste…';
   try{const r=await fetch(b.dataset.f);if(!r.ok)throw 0;const list=(await r.text()).split(/\s+/).filter(Boolean);
     const n=addWords(list);m.textContent=n?n.toLocaleString('fr-FR')+' mots ajoutés, '+(list.length-n).toLocaleString('fr-FR')+' déjà dans ta liste.':'Tous ces mots sont déjà dans ta liste.';}
   catch(x){m.textContent='Pas de connexion : réessaie avec du réseau.'}
   b.disabled=false;
 });
+// Mots de 7 lettres par terminaison : ajoutés une seule fois, tout seuls, avec leurs terminaisons
+async function import7(){
+  try{if(localStorage.getItem('scrab-l7'))return;const r=await fetch('mots-7-lettres.txt');if(!r.ok)return;
+    const list=(await r.text()).split(/\s+/).filter(Boolean);
+    for(const c of['ALE','ILE','IRE','EUR','OIR','ON','AN','ISE','OSE','USE'])if(!CATS.includes(c))CATS.push(c);
+    saveCats();addWords(list);if(!saveErr)localStorage.setItem('scrab-l7','1');renderCats();if(!ON)showStart()}catch(e){}
+}
 // ---- sauvegarde complète ----
-const BK_KEYS=['scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
+const BK_KEYS=['scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
 $('b-save').addEventListener('click',async()=>{
   saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
   for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}
@@ -1415,7 +1423,7 @@ function show(t){
 for(const n of['rev','verb','add','goal','list','game'])$('t-'+n).addEventListener('click',()=>show(n));
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-loadLocal();renderLens();renderCats();[...$('modes').children].forEach(b=>b.classList.toggle('on',b.dataset.m===MODE));for(const w in W){const x=W[w];if(!x.s&&(x.ok||x.ko))x.s=x.add||Date.now()}stat();setMode(MODE);
+loadLocal();renderLens();renderCats();[...$('modes').children].forEach(b=>b.classList.toggle('on',b.dataset.m===MODE));for(const w in W){const x=W[w];if(!x.s&&(x.ok||x.ko))x.s=x.add||Date.now()}stat();setMode(MODE);import7();
 }
 </script>
 
