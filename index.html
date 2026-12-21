@@ -113,6 +113,10 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #catman .row input{flex:1 1 120px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px;text-transform:uppercase}
 #catlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #catlist button{min-height:44px;background:transparent;color:var(--soft);border:1px solid var(--line);padding:0 12px}
+#objs{justify-content:center;margin:6px 0}
+#objs button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+#objs button.on{background:var(--ink);color:var(--bg);box-shadow:none}
+#objinfo{margin:0 0 4px;font-size:14px;color:var(--soft)}
 #ends{flex-wrap:wrap}
 #ends button{min-height:40px;padding:0 11px}
 #srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}
@@ -142,7 +146,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <div id="catlist"></div>
 </details>
 </div>
-<div id="start" hidden><div class="stt">Prêt quand tu veux</div><p id="startinfo"></p><div class="row"><button class="pri" id="b-go">Commencer la session</button></div><p id="startmsg"></p></div>
+<div id="start" hidden><div class="stt">Prêt quand tu veux</div><p id="startinfo"></p><div id="objbox"><p class="endl">Objectif du jour</p><div class="chips" id="objs"><button data-n="20">20</button><button data-n="50">50</button><button data-n="100">100</button><button data-n="0">Sans limite</button></div><p id="objinfo"></p></div><div class="row"><button class="pri" id="b-go">Commencer la session</button></div><p id="startmsg"></p></div>
 <div id="sesbar" hidden><span id="sesinfo"></span><button id="b-stop">Arrêter la session</button></div>
 <div id="quiz" hidden>
 <div id="rack"></div>
@@ -480,7 +484,7 @@ function buildQueue(){
   const now=Date.now(),v=Object.values(W);
   if(PR[cat]){
     // Mode « rejouer » : mots déjà étudiés, mélangés, sans toucher aux niveaux
-    const c=v.filter(x=>PR[cat].f(x)&&lenOk(x.w));
+    const c=v.filter(x=>PR[cat].f(x)&&lenOk(x.w)&&!SEEN.has(x.w));
     for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}
     queue=c.map(x=>x.w).slice(0,30);return;
   }
@@ -495,7 +499,7 @@ function buildQueue(){
   // Mélange : 2 nouveaux mots pour 1 mot à revoir, pour ne pas retomber toujours sur les mêmes
   while(out.length<N&&(nw.length||rev.length)){if(nw.length)out.push(nw.pop());if(nw.length)out.push(nw.pop());if(rev.length)out.push(rev.pop())}
   // Terminaisons : quand il n'y a plus ni nouveau mot ni révision, on rejoue ceux vus il y a le plus longtemps
-  if(!out.length&&ends.length&&SRC==='mix')out.push(...shuf(ok.sort((a,b)=>(a.l||0)-(b.l||0)).slice(0,N)));
+  if(!out.length&&ends.length&&SRC==='mix')out.push(...shuf(ok.filter(x=>(x.l||0)<today0()).sort((a,b)=>(a.l||0)-(b.l||0)).slice(0,N)));
   queue=out.map(x=>x.w).slice(0,N);
 }
 function drawRack(){
@@ -504,12 +508,14 @@ function drawRack(){
 function next(){
   if(MODE!=='classic')return;
   if(!ON){showStart();return}
+  if(!PR[cat]&&objHit()){showDone();return}
   stopT();hintN=0;
   answered=false;$('fb').className='';$('fb').innerHTML='';$('nextrow').hidden=true;$('ans').value='';
   if(!queue.length)buildQueue();
   const has=Object.keys(W).length;
   if(!queue.length){
     cur=null;$('quiz').hidden=true;$('none').hidden=false;
+    if(PR[cat]&&SEEN.size){$('none').innerHTML='<strong>Tu as tout rejoué</strong>'+plural(SG,'mot')+' trouvé'+(SG>1?'s':'')+', '+plural(SK,'mot')+' raté'+(SK>1?'s':'')+'.<div class="row" style="margin-top:14px"><button class="pri" data-again="1">Recommencer</button><button class="sec" data-end="1">M\'arrêter là</button></div>';return}
     if(PR[cat]){$('none').innerHTML='<strong>Rien à rejouer ici'+(LENS.size?' en '+lensTxt():'')+'</strong>'+PR[cat].empty;return}
     const ok=Object.values(W).filter(selOk),lt=(cat?' en '+endsTxt():'')+(LENS.size?' de '+lensTxt():'');
     const go=(k,t)=>'<div class="row" style="margin-top:14px"><button class="pri" data-src="'+k+'">'+t+'</button></div>';
@@ -527,13 +533,32 @@ function next(){
   if(view==='rev')$('ans').focus({preventScroll:true});
 }
 const anag=w=>{const k=key(w);return Object.keys(W).filter(x=>x.length===w.length&&key(x)===k).sort()};
+// ---- objectif du jour : n = taille choisie (0 = sans limite), c = mots différents faits aujourd'hui, t = but du jour ----
+let OB={n:50,d:'',c:0,t:50},SG=0,SK=0,SEEN=new Set();
+try{const o=JSON.parse(localStorage.getItem('scrab-obj')||'null');if(o&&o.n>=0)OB=o}catch(e){}
+const saveOB=()=>{try{localStorage.setItem('scrab-obj',JSON.stringify(OB))}catch(e){}};
+function obj(){const k=dkey(new Date());if(OB.d!==k){OB={n:OB.n,d:k,c:0,t:OB.n};
+  // premier passage : on compte les mots déjà faits aujourd'hui
+  OB.c=Object.values(W).filter(x=>(x.l||0)>=today0()).length}return OB}
+const objHit=()=>{const o=obj();return o.n>0&&o.c>=o.t};
+function objMore(n){const o=obj();if(!o.n)o.n=n;o.t=Math.max(o.t>o.c?o.t:o.c,0)+n;saveOB()}
+function setObj(n){const o=obj();o.n=n;o.t=n>o.c?n:o.c+n;saveOB();renderObj()}
+function renderObj(){const o=obj();[...$('objs').children].forEach(b=>{const on=+b.dataset.n===o.n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('objinfo').textContent=!o.n?plural(o.c,'mot')+" aujourd'hui. La session continue jusqu'à ce que tu l'arrêtes.":objHit()?'Objectif atteint : '+plural(o.c,'mot')+' aujourd\'hui. Tu peux en refaire '+o.n+'.':o.c?'Déjà '+o.c+' sur '+o.t+', encore '+(o.t-o.c)+'.':'Je te préviens quand tu y es.'}
+$('objs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setObj(+b.dataset.n)});
+function showDone(){
+  cur=null;stopT();$('quiz').hidden=true;$('none').hidden=false;const o=obj();
+  $('none').innerHTML='<strong>Objectif atteint, bravo !</strong>Tu as fait '+plural(o.c,'mot')+' aujourd\'hui.<br>Dans cette session : '+plural(SG,'mot')+' trouvé'+(SG>1?'s':'')+', '+plural(SK,'mot')+' raté'+(SK>1?'s':'')+'.<div style="margin-top:14px">Continuer avec d\'autres mots :</div><div class="row" style="margin-top:8px"><button class="pri" data-more="20">+20</button><button class="pri" data-more="50">+50</button><button class="pri" data-more="100">+100</button></div><div class="row"><button class="sec" data-end="1">M\'arrêter là</button></div>';
+}
 // Un mot raté revient une seule fois dans la session, après une dizaine d'autres mots (sinon on tourne en boucle)
 let RETRY=new Set();
 function again(w){if(RETRY.has(w))return;RETRY.add(w);if(queue.length<10){const c=cur,q=queue;buildQueue();queue=[...q,...queue.filter(x=>x!==c&&!q.includes(x))]}queue.splice(Math.min(10,queue.length),0,w)}
 function grade(good,why){
   const x=W[cur];if(!x)return;answered=true;stopT();
   const now=Date.now();if(!x.s)x.s=now;logDay();
-  const wasDue=x.due<=now;x.l=now;
+  const wasDue=x.due<=now;if(!SEEN.has(cur)){SEEN.add(cur);good?SG++:SK++}
+  if(!PR[cat]){const o=obj();if((x.l||0)<today0())o.c++;saveOB()}
+  x.l=now;updSes();
   if(PR[cat]){if(good)x.ok++;else{x.ko++;again(cur)}}
   else{
   // En catégorie, un mot trouvé avant sa date de révision ne monte pas de niveau (sinon il serait validé trop vite)
@@ -567,8 +592,10 @@ function addExtra(n){
   E={d:k,n:(E.d===k?E.n||0:0)+n};try{localStorage.setItem('scrab-extra',JSON.stringify(E))}catch(e){}
   queue=[];stat();if(ON){if(!cur||answered){cur=null;next()}}else{cur=null;showStart()}
 }
-$('none').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)addExtra(+b.dataset.x);const c=e.target.closest('[data-src]');if(c){setSrc(c.dataset.src);goSes()}});
-$('gextra').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;addExtra(+b.dataset.x);renderGoal();$('gexmsg').textContent=b.dataset.x+' nouveaux mots ajoutés à ta séance du jour. Va dans « Réviser ».'});
+$('none').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)addExtra(+b.dataset.x);const c=e.target.closest('[data-src]');if(c){setSrc(c.dataset.src);goSes()}
+  const m=e.target.closest('[data-more]');if(m){objMore(+m.dataset.more);SG=SK=0;SEEN.clear();RETRY.clear();queue=[];updSes();next()}
+  if(e.target.closest('[data-again]'))goSes();if(e.target.closest('[data-end]'))$('b-stop').click()});
+$('gextra').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;objMore(+b.dataset.x);addExtra(+b.dataset.x);renderGoal();$('gexmsg').textContent=b.dataset.x+' mots ajoutés à ton objectif du jour. Va dans « Réviser ».'});
 // ---- indice et chrono ----
 let hintN=0,CHR=0,tmr=null,tEnd=0;
 try{CHR=+localStorage.getItem('scrab-chr')||0}catch(e){}
@@ -945,7 +972,7 @@ function sprintEnd(){
 // ---- sessions : rien ne démarre sans « Commencer la session » ----
 let ON=false,sesN=0;
 const MNAME={classic:'Classique',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
-function updSes(){$('sesinfo').textContent='Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
+function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&!PR[cat]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
 function showStart(msg){
   stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;
   if(MODE==='sprint'){
@@ -962,11 +989,13 @@ function showStart(msg){
       what=(cat?'Mots en '+endsTxt():'Tous tes mots')+' : '+(SRC==='new'?tn:SRC==='due'?td:tn+' et '+td)}
   }else what=MODE==='plus1'?'Un tirage + une lettre du plateau':'Trouver tous les mots d\'un tirage';
   $('startinfo').innerHTML='<b>'+MNAME[MODE]+esc(lt)+'</b><br>'+esc(what);
+  $('objbox').hidden=MODE!=='classic'||!!PR[cat];renderObj();
   $('startmsg').textContent=msg||'';
 }
 function stopSes(msg){ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
 function goSes(){
-  ON=true;sesN=0;RETRY.clear();$('start').hidden=true;$('sesbar').hidden=false;updSes();
+  if(MODE==='classic'&&!PR[cat]&&objHit())objMore(obj().n);
+  SG=SK=0;SEEN.clear();ON=true;sesN=0;RETRY.clear();$('start').hidden=true;$('sesbar').hidden=false;updSes();
   if(MODE==='classic'){queue=[];cur=null;next()}
   else{$('alt').hidden=false;$('sprintstart').hidden=true;$('aplay').hidden=false;$('b-aend').textContent='Je sèche';aNext()}
 }
@@ -1340,7 +1369,7 @@ $('b-l5').addEventListener('click',async e=>{
   b.disabled=false;
 });
 // ---- sauvegarde complète ----
-const BK_KEYS=['scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
+const BK_KEYS=['scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
 $('b-save').addEventListener('click',async()=>{
   saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
   for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}

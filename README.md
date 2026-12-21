@@ -6,6 +6,7 @@ Application personnelle pour réviser les mots du Scrabble (ODS) et compter les 
 
 - **Réviser** : les lettres mélangées sur des jetons, retrouver le mot. Les mots ratés reviennent plus souvent (5 niveaux, révisions espacées). Choix de la longueur (4, 5, 6, 7, 8 lettres ou un mélange) et terminaisons (-IN, -INE, -ATE, -ITE, -BLE…), une seule ou plusieurs mélangées. Choix des mots proposés : nouveaux, mélange (2 nouveaux pour 1 à revoir) ou à revoir. Entraînement libre pour rejouer les mots du jour, ses erreurs ou tous les mots déjà étudiés.
 - **Sessions** : rien ne démarre tout seul. On touche « Commencer la session » et « Arrêter la session » quand on veut, même en changeant de mode, de catégorie ou de longueur.
+- **Objectif du jour** : 20, 50, 100 mots ou sans limite. Une fois atteint, l'appli s'arrête et propose de continuer ou de s'arrêter là.
 - **Modes** : Classique (avec indice et chrono par mot), Rallonge (tirage + une lettre du plateau), Toutes les anagrammes d'un tirage, Sprint de 2 minutes.
 - **Verbes** : conjugaison d'un verbe à tous les temps (749 verbes courants, valables à l'ODS), format Scrabble, ajout de toutes les formes d'un verbe à la liste, quiz de conjugaison (réponse écrite ou QCM), verbes repérés dans la liste de mots.
 - **Ajouter** : depuis des captures, des PDF, des fichiers texte ou à la main, sans doublon. Liste prête : mots de 5 lettres (8 059 mots, ODS 9).
