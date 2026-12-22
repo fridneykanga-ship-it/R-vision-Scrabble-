@@ -80,8 +80,8 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 </style>
 <section id="v-rev">
 <style>
-#modes{display:grid;grid-template-columns:repeat(5,auto);gap:4px;background:var(--card);border-radius:14px;padding:4px;margin:6px 0 8px}
-#modes button{min-height:40px;padding:0 2px;border-radius:10px;background:transparent;color:var(--soft);font-size:12.5px;white-space:nowrap}
+#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border-radius:14px;padding:4px;margin:6px 0 8px}
+#modes button{min-height:40px;padding:0 2px;border-radius:10px;background:transparent;color:var(--soft);font-size:14px;white-space:nowrap}
 #modes button.on{background:var(--tile);color:var(--tileink)}
 #ainfo{color:var(--soft);font-size:14px;margin:4px 0 0}
 #arack{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:24px 0 10px;min-height:60px}
@@ -122,10 +122,10 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #nolist{margin-top:12px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 2px var(--tile);font-size:15px;line-height:1.45}
 #nolist b{letter-spacing:1px}
 #ahint.warn{color:var(--tile);font-weight:700;font-size:16px}
-#learn .ends button{flex:none;min-height:42px;padding:0 11px}
-#learn .ends button small{opacity:.7;margin-left:4px;font-size:12px}
-#learn .ends button.nil{opacity:.45}
-#lendf{display:flex;gap:8px;margin:8px 0 4px}#lendf input{flex:1;min-height:46px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;text-transform:uppercase}
+:is(#learn,#cite) .ends button{flex:none;min-height:42px;padding:0 11px}
+:is(#learn,#cite) .ends button small{opacity:.7;margin-left:4px;font-size:12px}
+:is(#learn,#cite) .ends button.nil{opacity:.45}
+#lendf,#cpf{display:flex;gap:8px;margin:8px 0 4px}:is(#lendf,#cpf) input{flex:1;min-height:46px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;text-transform:uppercase}
 .dfw{background:var(--card);border-radius:14px;padding:12px 16px;margin-top:12px;text-align:left;font-size:15px;line-height:1.45}
 .dfw h4{margin:0 0 4px;font:700 18px 'Roboto Slab',serif;color:var(--tile)}
 .dfw h4 small{font:400 13px Archivo,sans-serif;color:var(--soft);margin-left:6px}
@@ -138,15 +138,16 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #dbox{background:var(--bg);width:100%;max-width:640px;max-height:75dvh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box}
 #shdef{margin-top:14px;min-height:92px;max-width:560px;text-align:center;font-size:17px;line-height:1.35}
 #shdef span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;animation:fin .5s ease both}
-#learn .box{background:var(--card);border-radius:16px;padding:18px 16px;margin:18px 0 8px;text-align:center}
-#learn h3{margin:0 0 4px;font:800 20px Archivo,sans-serif}
-#learn p{margin:0 0 8px;font-size:15px;color:var(--soft)}
-#learn .endl{margin:12px 0 0}
-#learn .chips{margin:6px 0;gap:6px}
-#learn .chips button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
-#learn .chips button.on{background:var(--ink);color:var(--bg);box-shadow:none}
-#lans{width:100%;box-sizing:border-box;font-size:22px;text-align:center;text-transform:uppercase;padding:12px;border:0;border-radius:12px;background:var(--bg);color:var(--ink)}
-#learn #lmsg2{min-height:24px;font-weight:600;margin:14px 0 4px;color:var(--tile)}
+:is(#learn,#cite) .box{background:var(--card);border-radius:16px;padding:18px 16px;margin:18px 0 8px;text-align:center}
+:is(#learn,#cite) h3{margin:0 0 4px;font:800 20px Archivo,sans-serif}
+:is(#learn,#cite) p{margin:0 0 8px;font-size:15px;color:var(--soft)}
+:is(#learn,#cite) .endl{margin:12px 0 0}
+:is(#learn,#cite) .chips{margin:6px 0;gap:6px}
+:is(#learn,#cite) .chips button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+:is(#learn,#cite) .chips button.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.cq{font:800 22px/1.3 Archivo,sans-serif;margin:2px 0 6px}.cq em{font-style:normal;color:var(--tile)}
+#lans,#cans{width:100%;box-sizing:border-box;font-size:22px;text-align:center;text-transform:uppercase;padding:12px;border:0;border-radius:12px;background:var(--bg);color:var(--ink)}
+:is(#lmsg2,#cmsg).lm{min-height:24px;font-weight:600;margin:14px 0 4px;color:var(--tile)}
 .wl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
 .wl b{background:var(--tile);color:var(--tileink);border-radius:8px;padding:4px 10px;font:700 17px 'Roboto Slab',serif;letter-spacing:1px}
 .wl.no b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--red)}
@@ -184,7 +185,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #sesbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;font-size:14px;color:var(--soft)}
 #sesbar button{min-height:40px;padding:0 14px;font-size:14px;background:var(--card);color:#ffb7ab}
 </style>
-<div id="modes" role="tablist" aria-label="Mode d'entraînement"><button data-m="learn">Apprendre</button><button data-m="classic">Classique</button><button data-m="plus1">Rallonge</button><button data-m="all">Anagrammes</button><button data-m="sprint">Sprint</button></div>
+<div id="modes" role="tablist" aria-label="Mode d'entraînement"><button data-m="learn">Apprendre</button><button data-m="classic">Classique</button><button data-m="cite">Citer</button><button data-m="plus1">Rallonge</button><button data-m="all">Anagrammes</button><button data-m="sprint">Sprint</button></div>
 <div id="lens" role="group" aria-label="Longueur des mots"></div>
 <div id="classicbar">
 <div id="cats" role="group" aria-label="Catégorie de révision"></div>
@@ -199,6 +200,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 </details>
 </div>
 <div id="learn" hidden></div>
+<div id="cite" hidden></div>
 <div id="dsheet" hidden role="dialog" aria-label="Définition"><div id="dbox"><div id="dbody"></div><div class="row"><button class="sec" id="b-dx">Fermer</button></div></div></div>
 <div id="show" hidden role="dialog" aria-label="Diaporama de mots"><div id="shtop"><span id="shn"></span><span id="sht"></span></div><div id="shbar"><i></i></div><div id="stage" aria-live="polite"></div><div id="shbtn"><button id="b-shp">Pause</button><button id="b-shx">Quitter</button></div></div>
 <div id="start" hidden><div class="stt">Prêt quand tu veux</div><p id="startinfo"></p><div id="objbox"><p class="endl">Objectif du jour</p><div class="chips" id="objs"><button data-n="20">20</button><button data-n="50">50</button><button data-n="100">100</button><button data-n="0">Sans limite</button></div><p id="objinfo"></p></div><div class="row"><button class="pri" id="b-go">Commencer la session</button></div><p id="startmsg"></p></div>
@@ -1007,7 +1009,7 @@ const prCount=k=>Object.values(W).filter(x=>PR[k].f(x)&&selOk(x)).length;
 
 // ---- modes : Classique, Rallonge (tirage + 1), Toutes les anagrammes, Sprint 2 min ----
 let MODE='classic';try{MODE=localStorage.getItem('scrab-mode')||'classic'}catch(e){}
-if(!['learn','classic','plus1','all','sprint'].includes(MODE))MODE='classic';
+if(!['learn','classic','cite','plus1','all','sprint'].includes(MODE))MODE='classic';
 let A=null,S=null,sBest=0,sTmr=null;try{sBest=+localStorage.getItem('scrab-sbest')||0}catch(e){}
 const tiles=(arr,plus)=>arr.map(c=>`<div class="tl">${c}<small>${PTS[c]||''}</small></div>`).join('')+(plus?`<div class="tl plus">+</div>`:'');
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1120,10 +1122,11 @@ function sprintEnd(){
 
 // ---- sessions : rien ne démarre sans « Commencer la session » ----
 let ON=false,sesN=0;
-const MNAME={learn:'Apprendre',classic:'Classique',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
+const MNAME={learn:'Apprendre',classic:'Classique',cite:'Citer',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
 function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&isRev()?'À revoir · tour '+TOUR+(sesN?' · '+plural(sesN,'réponse'):''):MODE==='classic'&&!PR[rp]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
 function showStart(msg){
-  stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;$('learn').hidden=MODE!=='learn';$('lens').hidden=MODE==='learn'&&!!LN&&LN.ph!=='set';
+  stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;$('learn').hidden=MODE!=='learn';$('cite').hidden=MODE!=='cite';$('lens').hidden=MODE==='cite'||(MODE==='learn'&&!!LN&&LN.ph!=='set');
+  if(MODE==='cite'){$('start').hidden=true;$('alt').hidden=true;drawCite();return}
   if(MODE==='learn'){$('start').hidden=true;$('alt').hidden=true;drawLearn();return}
   if(MODE==='sprint'){
     $('start').hidden=true;$('alt').hidden=false;$('aplay').hidden=true;$('sprintstart').hidden=false;$('afb').className='';$('afb').innerHTML='';
@@ -1142,7 +1145,7 @@ function showStart(msg){
   $('objbox').hidden=MODE!=='classic'||!!PR[rp]||isRev();renderObj();
   $('startmsg').textContent=msg||'';
 }
-function stopSes(msg){LN=null;ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
+function stopSes(msg){LN=null;CN=null;ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
 function goSes(){
   TOUR=1;if(MODE==='classic'&&!PR[rp]&&!isRev()&&objHit())objMore(obj().n);
   SG=SK=0;SEEN.clear();ON=true;sesN=0;RETRY.clear();$('start').hidden=true;$('sesbar').hidden=false;updSes();
@@ -1189,7 +1192,7 @@ function drawLearn(){
       +'<p style="margin-top:10px">'+(c?plural(n,'mot')+' de '+(LENS.size?lensTxt():'4 à 7 lettres')+(es.length?' en '+es.map(x=>'-'+esc(x)).join(' + '):'')+'. '+(p.ps>1?'Chaque mot passe '+p.ps+' fois, '+lSec(p.t)+' à chaque fois.':'Chaque mot reste '+lSec(p.t)+'.')+(p.t<2?' <b style="color:var(--tile)">C\'est très rapide !</b>':''):'Aucun mot à montrer ici. Choisis une autre longueur, une autre terminaison ou un autre type de mots.')+'</p>'
       +(c?'<div class="row"><button class="pri" data-go="new">Lancer le diaporama</button></div>':'')+'</div>';
   }else if(LN.ph==='rec'){
-    e.innerHTML='<div class="box"><h3>Quels mots as-tu retenus ?</h3><p id="lcnt"></p><form id="lform"><input id="lans" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Écris un mot" aria-label="Un mot retenu"></form><p id="lmsg2" role="status"></p><div id="lhint"></div><div id="lfound"></div>'
+    e.innerHTML='<div class="box"><h3>Quels mots as-tu retenus ?</h3><p id="lcnt"></p><form id="lform"><input id="lans" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Écris un mot" aria-label="Un mot retenu"></form><p id="lmsg2" class="lm" role="status"></p><div id="lhint"></div><div id="lfound"></div>'
       +'<div class="row"><button class="pri" type="submit" form="lform">Valider</button><button class="sec" data-go="hint">Indice</button></div><div class="row"><button class="sec" data-go="end">J\'ai terminé</button></div></div>';
     drawFound();
   }else{
@@ -1276,6 +1279,94 @@ $('learn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   const g=b.dataset.go;
   if(g==='new'){const l=lPick();if(l.length)lGo(l);else{LN=null;showStart()}}else if(g==='miss')lGo(LN.ws.filter(w=>!LN.found.has(w)),true);
   else if(g==='hint')lHint();else if(g==='end')lEnd();else if(g==='set'){LN=null;showStart()}
+});
+
+// ---- citer : « tous les mots de 5 lettres qui commencent par H », de mémoire ----
+// CI : réglages {l: longueur (0 = toutes), p: débuts choisis (vide = tous), r: l'appli choisit le début, s: seen (déjà appris) | all (toute la liste)}
+// CN : question en cours {ph: play|res, l, p, s, ws: mots attendus, found, bonus, hint, hw}
+let CI={l:5,p:[],r:false,s:'seen'},CN=null;
+try{Object.assign(CI,JSON.parse(localStorage.getItem('scrab-ci')||'{}'))}catch(e){}
+if(!Array.isArray(CI.p))CI.p=[];
+const saveCI=()=>{try{localStorage.setItem('scrab-ci',JSON.stringify(CI))}catch(e){}};
+const cBase=s=>Object.values(W).filter(x=>s==='all'||!!x.s).map(x=>x.w);
+const cOk=(w,l,p)=>(!l||w.length===l)&&(!p.length||p.some(c=>w.startsWith(c)));
+const cNum=n=>n.toLocaleString('fr-FR')+' mot'+(n>1?'s':'');
+const cTxt=(l,p)=>(l?' de '+l+' lettres':'')+(p.length?' qui commencent par '+p.join(' ou '):'');
+// Question au hasard : une lettre ou deux (H, IN…), avec au moins 3 mots à trouver si possible, différente de la précédente
+function cRand(){
+  let b=cBase(CI.s).filter(w=>w.length>2&&cOk(w,CI.l,[]));if(!b.length)return null;
+  const l=CI.l||pickR([...new Set(b.map(w=>w.length))]);b=b.filter(w=>w.length===l);
+  const grp=n=>{const g={};b.forEach(w=>{const k=w.slice(0,n);g[k]=(g[k]||0)+1});return Object.keys(g).filter(k=>g[k]>2)};
+  const two=grp(2),one=grp(1),old=CN&&CN.l===l?CN.p[0]:'',no=a=>a.filter(k=>k!==old);
+  let c=no(Math.random()<.5&&two.length?two:one);if(!c.length)c=no([...one,...two]);if(!c.length)c=no([...new Set(b.map(w=>w[0]))]);
+  return{l,p:[c.length?pickR(c):old||b[0][0]]};
+}
+function cGo(same){
+  const q=same&&CN?{l:CN.l,p:CN.p}:CI.r?cRand():{l:CI.l,p:CI.p};if(!q)return;
+  const ws=cBase(CI.s).filter(w=>cOk(w,q.l,q.p)).sort();if(!ws.length)return;
+  CN={ph:'play',l:q.l,p:q.p,s:CI.s,ws,set:new Set(ws),found:new Set(),bonus:new Set(),hint:new Set(),hw:'',all:false};
+  showStart();window.scrollTo(0,0);$('cans').focus({preventScroll:true});
+}
+function drawCite(){
+  const e=$('cite');
+  if(!CN){
+    const b=cBase(CI.s),ln={},lt={};b.forEach(w=>{ln[w.length]=(ln[w.length]||0)+1;if(!CI.l||w.length===CI.l)lt[w[0]]=(lt[w[0]]||0)+1});
+    const ls=[...new Set([4,5,6,7,...Object.keys(ln).map(Number),...(CI.l?[CI.l]:[])])].sort((a,b)=>a-b);
+    const ps=[...new Set([...Object.keys(lt),...CI.p])].sort(),n=b.filter(w=>cOk(w,CI.l,CI.r?[]:CI.p)).length;
+    const bt=(k,v,t,on,c)=>`<button data-${k}="${v}" aria-pressed="${on}" class="${on?'on':c===0?'nil':''}">${t}${c===undefined?'':`<small>${c.toLocaleString('fr-FR')}</small>`}</button>`;
+    e.innerHTML='<div class="box"><h3>Citer des mots</h3><p>L\'appli te demande par exemple tous les mots de 5 lettres qui commencent par H. Tu écris tous ceux dont tu te souviens.</p>'
+      +'<p class="endl">Mots</p><div class="chips">'+bt('s','seen','Déjà appris',CI.s!=='all')+bt('s','all','Toute ma liste',CI.s==='all')+'</div>'
+      +'<p class="endl">Longueur</p><div class="chips ends">'+bt('l',0,'Toutes',!CI.l)+ls.map(k=>bt('l',k,k,CI.l===k,ln[k]||0)).join('')+'</div>'
+      +'<p class="endl">Qui commencent par, une ou plusieurs</p><div class="chips ends">'+bt('p','?','Au hasard',CI.r)+bt('p','','Toutes les lettres',!CI.r&&!CI.p.length)
+      +ps.map(k=>bt('p',k,k,!CI.r&&CI.p.includes(k),k.length>1?b.filter(w=>cOk(w,CI.l,[k])).length:lt[k]||0)).join('')+'</div>'
+      +'<form id="cpf"><input id="cpin" placeholder="Autre début, ex. IN" aria-label="Autre début de mot" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40"><button class="sec">Choisir</button></form>'
+      +'<p style="margin-top:10px">'+(!n?(CI.s==='all'?'Aucun mot de ta liste ne correspond.':'Tu n\'as pas encore appris de mots'+cTxt(CI.l,CI.r?[]:CI.p)+'. Choisis autre chose, ou touche « Toute ma liste ».'):CI.r?'L\'appli choisit le début des mots'+(CI.l?'':' et la longueur')+' : une surprise à chaque question.':cNum(n)+cTxt(CI.l,CI.p)+'.')+'</p>'
+      +(n?'<div class="row"><button class="pri" data-go="new">Commencer</button></div>':'')+'</div>';
+  }else if(CN.ph==='play'){
+    e.innerHTML='<div class="box"><div class="cq">Cite tous les mots'+(CN.s==='all'?'':' appris')+(CN.l?' de <em>'+CN.l+' lettres</em>':'')+(CN.p.length?' qui commencent par <em>'+CN.p.join('</em> ou <em>')+'</em>':'')+'</div><p id="ccnt"></p>'
+      +'<form id="cform"><input id="cans" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Écris un mot" aria-label="Un mot"></form><p id="cmsg" class="lm" role="status"></p><div id="chint"></div><div id="cfound"></div>'
+      +'<div class="row"><button class="pri" type="submit" form="cform">Valider</button><button class="sec" data-go="hint">Indice</button></div><div class="row"><button class="sec" data-go="end">J\'ai terminé</button></div></div>';
+    cHintDraw();cFound();
+  }else{
+    const ok=CN.ws.filter(w=>CN.found.has(w)),no=CN.ws.filter(w=>!CN.found.has(w)),r=ok.length/CN.ws.length,bo=[...CN.bonus].sort(),vis=CN.all?no:no.slice(0,150);
+    e.innerHTML='<div class="box"><h3>'+(r===1?'Parfait, tu les as tous cités !':r>=.6?'Très bien !':r>=.3?'Bon début !':'Ça va venir, continue !')+'</h3><p>Mots'+cTxt(CN.l,CN.p)+'</p><div class="lsc">'+ok.length+' / '+CN.ws.length+'</div>'
+      +(ok.some(w=>CN.hint.has(w))?'<p>Dont '+cNum(ok.filter(w=>CN.hint.has(w)).length)+' avec un indice.</p>':'')
+      +(ok.length?'<p class="endl">Cités</p>'+wl(ok):'')+(bo.length?'<p class="endl">En plus, dans ta liste mais pas encore appris</p>'+wl(bo):'')
+      +(no.length?'<p class="endl">Oubliés</p>'+wl(vis,'no')+(vis.length<no.length?'<div class="row"><button class="sec" data-go="more">Afficher les '+cNum(no.length-vis.length)+' restants</button></div>':''):'')
+      +'<p style="margin-top:10px">Touche un mot pour voir sa définition. Tes niveaux ne changent pas.</p>'
+      +'<div class="row"><button class="pri" data-go="'+(CI.r?'new':'same')+'">'+(CI.r?'Autre question':'Recommencer')+'</button>'+(CI.r?'<button class="sec" data-go="same">Recommencer</button>':'')+'</div>'
+      +(no.length?'<div class="row"><button class="sec" data-go="show">Revoir '+(no.length>20?'20 mots oubliés':'les mots oubliés')+' en diaporama</button></div>':'')
+      +'<div class="row"><button class="sec" data-go="set">Changer la question</button></div></div>';
+  }
+}
+function cFound(){const n=CN.found.size;$('ccnt').textContent=n.toLocaleString('fr-FR')+' sur '+CN.ws.length.toLocaleString('fr-FR')+(CN.bonus.size?' · '+CN.bonus.size+' en plus':n?'':' · dans l\'ordre que tu veux');
+  $('cfound').innerHTML=n?wl([...CN.found].reverse()):''}
+function cHintDraw(){$('chint').innerHTML=CN.hw?'<div class="wl mini">'+tiles(shuffle(CN.hw))+'</div>':''}
+function cCheck(){
+  const w=norm($('cans').value),m=$('cmsg');if(!w)return;
+  if(CN.found.has(w)||CN.bonus.has(w))m.textContent=w+' : déjà cité.';
+  else if(CN.set.has(w)){CN.found.add(w);logDay();if(CN.hw===w){CN.hw='';cHintDraw()}m.textContent='Oui, '+w+' !';cFound();if(CN.found.size===CN.ws.length){cEnd();return}}
+  else if(CN.l&&w.length!==CN.l)m.textContent=w+' a '+w.length+' lettre'+(w.length>1?'s':'')+', il en faut '+CN.l+'.';
+  else if(!cOk(w,0,CN.p))m.textContent=w+' ne commence pas par '+CN.p.join(' ou ')+'.';
+  else if(W[w]){CN.bonus.add(w);m.textContent=w+' est juste, mais tu ne l\'as pas encore appris : compté en plus.';cFound()}
+  else m.textContent=w+' n\'est pas dans ta liste : je ne peux pas le confirmer.';
+  $('cans').value='';$('cans').focus({preventScroll:true});
+}
+function cHint(){
+  const r=CN.ws.filter(w=>!CN.found.has(w)&&w!==CN.hw);if(r.length)CN.hw=pickR(r);if(!CN.hw)return;
+  CN.hint.add(CN.hw);cHintDraw();$('cmsg').textContent='Remets ces lettres dans l\'ordre.';$('cans').focus({preventScroll:true});
+}
+function cEnd(){CN.ph='res';drawCite();window.scrollTo(0,0)}
+$('cite').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cform'){cCheck();return}
+  const l=$('cpin').value.split(/[\s,;]+/).map(norm).filter(Boolean);if(!l.length)return;CI.p=[...new Set([...(CI.r?[]:CI.p),...l])];CI.r=false;saveCI();drawCite()});
+$('cite').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,g=d.go;
+  if(d.s||d.l!==undefined||d.p!==undefined){
+    if(d.s)CI.s=d.s;else if(d.l!==undefined)CI.l=+d.l;
+    else if(d.p==='?')CI.r=true;else{const o=CI.r?[]:CI.p;CI.r=false;CI.p=!d.p?[]:o.includes(d.p)?o.filter(x=>x!==d.p):[...o,d.p]}
+    saveCI();drawCite();return}
+  if(g==='new')cGo();else if(g==='same')cGo(true);else if(g==='hint')cHint();else if(g==='end')cEnd();
+  else if(g==='more'){CN.all=true;drawCite()}else if(g==='set'){CN=null;showStart();window.scrollTo(0,0)}
+  else if(g==='show'){const l=shuf(CN.ws.filter(w=>!CN.found.has(w))).slice(0,20);setMode('learn');lGo(l,true)}
 });
 
 // ---- verbes : moteur de conjugaison ----
@@ -1655,7 +1746,7 @@ async function import7(){
     saveCats();addWords(list);if(!saveErr)localStorage.setItem('scrab-l7','1');renderCats();if(!ON)showStart()}catch(e){}
 }
 // ---- sauvegarde complète ----
-const BK_KEYS=['scrab-pr','scrab-ln','scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
+const BK_KEYS=['scrab-ci','scrab-pr','scrab-ln','scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
 $('b-save').addEventListener('click',async()=>{
   saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
   for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}

@@ -8,6 +8,7 @@ Application personnelle pour réviser les mots du Scrabble (ODS) et compter les 
 - **Sessions** : rien ne démarre tout seul. On touche « Commencer la session » et « Arrêter la session » quand on veut, même en changeant de mode, de catégorie ou de longueur.
 - **Objectif du jour** : 20, 50, 100 mots ou sans limite. Une fois atteint, l'appli s'arrête et propose de continuer ou de s'arrêter là.
 - **Apprendre** : diaporama animé de 5 à 30 mots sur des jetons (30 s à 5 min), avec la longueur et les terminaisons de son choix, puis l'appli demande les mots retenus. Les mots oubliés peuvent repasser.
+- **Citer** : citer de mémoire tous les mots d'une longueur, ou ceux qui commencent par une ou plusieurs lettres (H, P, IN…), choisies ou tirées au hasard, parmi les mots déjà appris ou toute la liste.
 - **Définitions** : cherchées dans le [Wiktionnaire](https://fr.wiktionary.org) quand un mot s'affiche, puis gardées sur le téléphone. Aucune définition inventée : si le mot n'y est pas, l'appli le dit.
 - **Modes** : Classique (avec indice et chrono par mot), Rallonge (tirage + une lettre du plateau), Toutes les anagrammes d'un tirage, Sprint de 2 minutes.
 - **Verbes** : conjugaison d'un verbe à tous les temps (749 verbes courants, valables à l'ODS), format Scrabble, ajout de toutes les formes d'un verbe à la liste, quiz de conjugaison (réponse écrite ou QCM), verbes repérés dans la liste de mots.
