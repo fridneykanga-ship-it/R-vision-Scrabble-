@@ -176,6 +176,12 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 #srcs button{min-height:44px;padding:0 6px;font-size:15px;background:transparent;color:var(--soft);box-shadow:inset 0 0 0 2px var(--line)}
 #srcs button.on{background:var(--ink);color:var(--bg);box-shadow:none}
 #srcs[hidden]{display:none}
+#pers{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 6px}
+#pers button{min-height:52px;padding:4px;font-size:14px;line-height:1.25;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+#pers button:first-child{grid-column:1/-1;min-height:44px}
+#pers button small{display:block;font-size:12px;font-weight:600;opacity:.7}
+#pers button:first-child small{display:inline;margin-left:6px}
+#pers button.on{background:var(--tile);color:var(--tileink);box-shadow:none}
 .endl{font-size:13px;color:var(--soft);margin:6px 0 0}
 #catinfo{font-size:14px;color:var(--soft);margin:2px 0 0}
 #start{text-align:center;margin:22px 0 8px;background:var(--card);border-radius:16px;padding:18px 16px}
@@ -192,6 +198,7 @@ main{max-width:720px;margin:auto;padding:8px 16px 40px}
 <p class="endl">Terminaisons, une ou plusieurs (fais glisser →)</p>
 <div id="ends" role="group" aria-label="Terminaisons"></div>
 <div id="srcs" role="group" aria-label="Mots proposés"><button data-s="new">Nouveaux</button><button data-s="mix">Mélange</button><button data-s="due">À revoir</button></div>
+<div id="pers" role="group" aria-label="Période à revoir" hidden></div>
 <p id="catinfo"></p>
 <details id="catman"><summary>Ajouter ou supprimer une terminaison</summary>
 <p style="color:var(--soft);margin:6px 0">Écris une ou plusieurs terminaisons, par exemple « ATE ITE BLE » : elles sont ajoutées et choisies tout de suite. Touche une terminaison ci-dessous pour la supprimer.</p>
@@ -636,7 +643,7 @@ function buildQueue(){
   const N=30,fresh=[];let ks=shuf(Object.keys(g));
   if(SRC!=='due')for(let n=0;fresh.length<N&&ks.length;n++){const L=ks[n%ks.length],p=g[L],r=Math.floor(Math.random()*p.length);fresh.push(p[r]);p[r]=p[p.length-1];p.pop();if(!p.length)ks=ks.filter(z=>z!==L)}
   // Mots à revoir : ceux qui attendent depuis le plus longtemps d'abord
-  const old=ok.filter(x=>x.s&&!SEEN.has(x.w)),rev=SRC==='new'?[]:shuf(old.filter(x=>x.due<=now).sort((a,b)=>a.due-b.due).slice(0,N));
+  const old=ok.filter(x=>x.s&&!SEEN.has(x.w)&&(!PSET||SRC!=='due'||PSET.has(x.w))),rev=SRC==='new'?[]:shuf(old.filter(x=>x.due<=now).sort((a,b)=>a.due-b.due).slice(0,N));
   const nw=shuf(fresh),out=[];
   // Mélange : 2 nouveaux mots pour 1 mot à revoir, pour ne pas retomber toujours sur les mêmes
   while(out.length<N&&(nw.length||rev.length)){if(nw.length)out.push(nw.pop());if(nw.length)out.push(nw.pop());if(rev.length)out.push(rev.pop())}
@@ -665,6 +672,7 @@ function next(){
     if(SEEN.size&&(PR[rp]||(SRC!=='new'&&ok.length))){$('none').innerHTML='<strong>Tu as tout '+(PR[rp]?'rejoué':'revu')+esc(lt)+'</strong>'+plural(SG,'mot')+' trouvé'+(SG>1?'s':'')+', '+plural(SK,'mot')+' raté'+(SK>1?'s':'')+'.<div class="row" style="margin-top:14px"><button class="pri" data-again="1">Recommencer</button><button class="sec" data-end="1">M\'arrêter là</button></div>';return}
     if(PR[rp]){$('none').innerHTML='<strong>Rien à rejouer ici'+esc(lt)+'</strong>'+(lt?'Choisis une autre longueur ou une autre terminaison.':PR[rp].empty);return}
     const go=(k,t)=>'<div class="row" style="margin-top:14px"><button class="pri" data-src="'+k+'">'+t+'</button></div>';
+    if(has&&ok.length&&isRev()&&PER!=='all'){$('none').innerHTML='<strong>'+esc(perNone()+lt)+'</strong>Choisis une autre période, ou revois tous les mots déjà appris.<div class="row" style="margin-top:14px"><button class="pri" data-per="all">Revoir toutes les périodes</button></div>';return}
     $('none').innerHTML=!has?'<strong>Ta liste est vide</strong>Va dans « Ajouter » pour mettre tes premiers mots, depuis une capture ou en les tapant.'
       :!ok.length?'<strong>Aucun mot'+esc(lt)+'</strong>Choisis une autre longueur ou une autre terminaison, ou ajoute des mots dans « Ajouter ».'
       :SRC==='new'?'<strong>Tu as déjà vu tous les mots'+esc(lt)+'</strong>Ajoute une longueur ou une terminaison pour en avoir d\'autres, ou revois ceux-ci autant que tu veux.'+go('due','Revoir ces mots')
@@ -704,7 +712,7 @@ function grade(good,why){
   const now=Date.now();if(!x.s)x.s=now;logDay();
   const wasDue=x.due<=now;if(!SEEN.has(cur)){SEEN.add(cur);good?SG++:SK++}
   if(!PR[rp]){const o=obj();if((x.l||0)<today0())o.c++;saveOB()}
-  x.l=now;updSes();
+  noteDay(cur,x.l,now);x.l=now;updSes();
   if(PR[rp]){if(good)x.ok++;else{x.ko++;again(cur)}}
   else{
   // Un mot trouvé avant sa date de révision ne monte pas de niveau (sinon il serait validé trop vite)
@@ -743,6 +751,7 @@ function addExtra(n){
   queue=[];stat();if(ON){if(!cur||answered){cur=null;next()}}else{cur=null;showStart()}
 }
 $('none').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)addExtra(+b.dataset.x);const c=e.target.closest('[data-src]');if(c){setSrc(c.dataset.src);goSes()}
+  const pb=e.target.closest('[data-per]');if(pb){setPer(pb.dataset.per);goSes()}
   const m=e.target.closest('[data-more]');if(m){objMore(+m.dataset.more);SG=SK=0;SEEN.clear();RETRY.clear();queue=[];updSes();next()}
   if(e.target.closest('[data-again]'))goSes();if(e.target.closest('[data-end]'))$('b-stop').click()});
 $('gextra').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;objMore(+b.dataset.x);addExtra(+b.dataset.x);renderGoal();$('gexmsg').textContent=b.dataset.x+' mots ajoutés à ton objectif du jour. Va dans « Réviser ».'});
@@ -1123,7 +1132,7 @@ function sprintEnd(){
 // ---- sessions : rien ne démarre sans « Commencer la session » ----
 let ON=false,sesN=0;
 const MNAME={learn:'Apprendre',classic:'Classique',cite:'Citer',plus1:'Rallonge',all:'Anagrammes',sprint:'Sprint'};
-function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&isRev()?'À revoir · tour '+TOUR+(sesN?' · '+plural(sesN,'réponse'):''):MODE==='classic'&&!PR[rp]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
+function updSes(){const o=obj();$('sesinfo').textContent=MODE==='classic'&&isRev()?'À revoir · '+(PER==='all'?'':perDef().n.toLowerCase()+' · ')+'tour '+TOUR+(sesN?' · '+plural(sesN,'réponse'):''):MODE==='classic'&&!PR[rp]&&o.n?'Objectif du jour · '+o.c+' / '+o.t:'Session en cours'+(sesN?' · '+plural(sesN,'réponse'):'')}
 function showStart(msg){
   stopT();$('quiz').hidden=true;$('none').hidden=true;$('sesbar').hidden=true;$('learn').hidden=MODE!=='learn';$('cite').hidden=MODE!=='cite';$('lens').hidden=MODE==='cite'||(MODE==='learn'&&!!LN&&LN.ph!=='set');
   if(MODE==='cite'){$('start').hidden=true;$('alt').hidden=true;drawCite();return}
@@ -1139,7 +1148,7 @@ function showStart(msg){
     if(PR[rp]){const n=prCount(rp);what=PR[rp].n+(cat?' en '+endsTxt():'')+' : '+plural(n,'mot')+' (entraînement libre, tes niveaux ne changent pas)'}
     else{const ok=v.filter(selOk),n=ok.filter(x=>!x.s).length,d=ok.filter(x=>x.s&&x.due<=now).length,a=ok.length-n;
       const tn=n.toLocaleString('fr-FR')+(n>1?' nouveaux mots':' nouveau mot'),td=d.toLocaleString('fr-FR')+' à revoir';
-      what=(cat?'Mots en '+endsTxt():'Tous tes mots')+' : '+(SRC==='new'?tn:SRC==='due'?plural(a,'mot')+' déjà appris, autant de tours que tu veux':tn+' et '+td)}
+      what=(cat?'Mots en '+endsTxt():'Tous tes mots')+' : '+(SRC==='new'?tn:SRC==='due'?(PER==='all'?plural(a,'mot')+' déjà appris, autant de tours que tu veux':(m=>m?plural(m,'mot')+' à revoir ('+perDef().n.toLowerCase()+'), autant de tours que tu veux':perNone())((q=>ok.filter(x=>q.has(x.w)).length)(perWords(PER)))):tn+' et '+td)}
   }else what=MODE==='plus1'?'Un tirage + une lettre du plateau':'Trouver tous les mots d\'un tirage';
   $('startinfo').innerHTML='<b>'+MNAME[MODE]+esc(lt)+'</b><br>'+esc(what);
   $('objbox').hidden=MODE!=='classic'||!!PR[rp]||isRev();renderObj();
@@ -1148,7 +1157,7 @@ function showStart(msg){
 function stopSes(msg){LN=null;CN=null;ON=false;sesN=0;stopT();stopS();cur=null;queue=[];answered=false;A=null;hintN=0;showStart(msg)}
 function goSes(){
   TOUR=1;if(MODE==='classic'&&!PR[rp]&&!isRev()&&objHit())objMore(obj().n);
-  SG=SK=0;SEEN.clear();ON=true;sesN=0;RETRY.clear();$('start').hidden=true;$('sesbar').hidden=false;updSes();
+  SG=SK=0;SEEN.clear();PSET=MODE==='classic'&&isRev()&&PER!=='all'?perWords(PER):null;ON=true;sesN=0;RETRY.clear();$('start').hidden=true;$('sesbar').hidden=false;updSes();
   if(MODE==='classic'){queue=[];cur=null;next()}
   else{$('alt').hidden=false;$('sprintstart').hidden=true;$('aplay').hidden=false;$('b-aend').textContent='Je sèche';aNext()}
 }
@@ -1219,7 +1228,7 @@ function lHint(){
 // Dès la fin du diaporama, les mots montrés comptent comme étudiés (niveau 1), même si on quitte avant d'avoir terminé
 function lSeen(){
   LN.nw=new Set();if(LN.again)return;const now=Date.now(),o=obj();
-  for(const w of LN.ws){const x=W[w];if(!x)continue;if((x.l||0)<today0())o.c++;if(!x.s){LN.nw.add(w);x.s=x.due=now}x.l=now}
+  for(const w of LN.ws){const x=W[w];if(!x)continue;if((x.l||0)<today0())o.c++;if(!x.s){LN.nw.add(w);x.s=x.due=now}noteDay(w,x.l,now);x.l=now}
   saveOB();saveLocal();stat();renderCats();
 }
 // Fin : un mot nouveau retenu sans indice passe au niveau 2 (revu demain), sinon il reste au niveau 1. Les mots déjà étudiés ne changent pas de niveau.
@@ -1715,15 +1724,49 @@ const saveCats=()=>{try{localStorage.setItem('scrab-cats',JSON.stringify(CATS));
 function renderCats(){
   $('cats').innerHTML=`<button data-c="" class="${rp?'':'on'}">Programme</button>`+Object.keys(PR).map(k=>`<button data-c="${k}" class="pr ${k===rp?'on':''}">${PR[k].n}<small>${prCount(k).toLocaleString('fr-FR')}</small></button>`).join('');
   // Le nombre à côté d'une terminaison suit le choix en cours : mots à rejouer, déjà vus ou jamais vus
-  const sel=selEnds(),v=Object.values(W).filter(x=>lenOk(x.w)&&(PR[rp]?PR[rp].f(x):SRC==='due'?x.s:SRC==='new'?!x.s:true));
+  const pw=isRev()&&PER!=='all'?perWords(PER):null;
+  const sel=selEnds(),v=Object.values(W).filter(x=>lenOk(x.w)&&(PR[rp]?PR[rp].f(x):SRC==='due'?x.s&&(!pw||pw.has(x.w)):SRC==='new'?!x.s:true));
   $('ends').innerHTML=`<button data-c="" aria-pressed="${!sel.length}" class="${sel.length?'':'on'}">Toutes</button>`+CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${sel.includes(c)}" class="${sel.includes(c)?'on':''}">-${esc(c)}<small>${v.filter(x=>endOk(x.w,c)).length}</small></button>`).join('');
   $('catlist').innerHTML=CATS.map(c=>`<button data-x="${esc(c)}" aria-label="Supprimer la catégorie ${esc(c)}">-${esc(c)} ✕</button>`).join('');
   const lt=(cat?', en '+endsTxt():'')+(LENS.size?' de '+lensTxt():'');
-  $('catinfo').textContent=PR[rp]?PR[rp].info+lt+', mélangés. Entraînement libre : tes niveaux ne changent pas.':{new:'Seulement des mots jamais vus',mix:'2 nouveaux mots pour 1 mot à revoir',due:'Tous les mots déjà appris, autant de fois que tu veux'}[SRC]+lt+'.';
+  $('catinfo').textContent=PR[rp]?PR[rp].info+lt+', mélangés. Entraînement libre : tes niveaux ne changent pas.':{new:'Seulement des mots jamais vus',mix:'2 nouveaux mots pour 1 mot à revoir',due:PER==='all'?'Tous les mots déjà appris, autant de fois que tu veux':'Les mots étudiés '+perDates()+', autant de fois que tu veux'}[SRC]+lt+'.';
   $('srcs').hidden=!!PR[rp];[...$('srcs').children].forEach(b=>{b.classList.toggle('on',b.dataset.s===SRC);b.setAttribute('aria-pressed',b.dataset.s===SRC)});
+  renderPers();
 }
 function setCat(c){cat=c;saveCats();renderCats();stopSes()}
 function addCats(t){const l=[...new Set(t.split(/[^\p{L}]+/u).map(norm).filter(Boolean))];for(const c of l)if(!CATS.includes(c))CATS.push(c);return l}
+// ---- « À revoir » par période ----
+// HI : mots étudiés chaque jour {AAAA-MM-JJ: 'MOT MOT'}. Un mot revu aujourd'hui reste ainsi aussi dans les jours où il a été étudié avant.
+// Un mot appartient à une période s'il y a été appris (x.s), étudié en dernier (x.l) ou noté dans HI. PSET : mots de la période, figés au début de la session.
+const PDS=[{k:'all',n:'Toutes les périodes'},{k:'d0',n:'Aujourd\'hui',a:0,b:0},{k:'d1',n:'Hier',a:1,b:1},{k:'d2',n:'Il y a 2 jours',a:2,b:2},{k:'w1',n:'Il y a 1 semaine',a:3,b:7},{k:'m1',n:'Il y a 1 mois',a:8,b:31},{k:'old',n:'Plus ancien',a:32,b:1e9}],HMAX=120;
+let PER='all',HI={},PSET=null;
+try{const x=localStorage.getItem('scrab-per');if(PDS.some(p=>p.k===x))PER=x;const h=JSON.parse(localStorage.getItem('scrab-hist')||'{}');if(h&&typeof h==='object'&&!Array.isArray(h))HI=h}catch(e){}
+const perDef=()=>PDS.find(p=>p.k===PER);
+const ago=t=>{const d=new Date(t);d.setHours(0,0,0,0);return Math.round((today0()-d.getTime())/DAY)};
+function noteDay(w,...ts){
+  for(const t of ts){if(!t||ago(t)>HMAX)continue;const k=dkey(new Date(t)),l=(HI[k]||'').split(' ').filter(Boolean);if(!l.includes(w)){l.push(w);HI[k]=l.join(' ')}}
+  for(const k in HI)if(!(ago(k+'T12:00:00')<=HMAX))delete HI[k];
+  try{localStorage.setItem('scrab-hist',JSON.stringify(HI))}catch(e){}
+}
+function perWords(k){
+  const p=PDS.find(p=>p.k===k),s=new Set();
+  if(k==='all'){for(const w in W)if(W[w].s)s.add(w);return s}
+  const is=n=>n>=p.a&&n<=p.b;
+  for(const w in W){const x=W[w];if(x.s&&(is(ago(x.s))||(x.l&&is(ago(x.l)))))s.add(w)}
+  for(const d in HI)if(is(ago(d+'T12:00:00')))for(const w of HI[d].split(' '))if(W[w]&&W[w].s)s.add(w);
+  return s;
+}
+function perDates(){
+  const p=perDef(),f=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}).replace(/^1 /,'1er ')};
+  return p.k==='d0'?'aujourd\'hui':p.k==='old'?'avant le '+f(p.a-1):p.a===p.b?(p.a===1?'hier, ':'')+'le '+f(p.a):'du '+f(p.b)+' au '+f(p.a);
+}
+const perNone=()=>'Aucun mot étudié '+perDates();
+function renderPers(){
+  $('pers').hidden=!isRev();if(!isRev())return;
+  $('pers').innerHTML=PDS.map(p=>{let n=0;for(const w of perWords(p.k))if(selOk(W[w]))n++;return `<button data-p="${p.k}" aria-pressed="${p.k===PER}" class="${p.k===PER?'on':''}">${p.n}<small>${n.toLocaleString('fr-FR')}</small></button>`}).join('');
+}
+function setPer(k){PER=k;try{localStorage.setItem('scrab-per',k)}catch(e){}renderCats();stopSes()}
+$('pers').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPer(b.dataset.p)});
 function setSrc(k){SRC=k;try{localStorage.setItem('scrab-src',k)}catch(e){}renderCats();stopSes()}
 $('srcs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSrc(b.dataset.s)});
 $('ends').addEventListener('click',e=>{const c=e.target.closest('button')?.dataset.c;if(c===undefined)return;if(!c){setCat('');return}const l=selEnds();setCat((l.includes(c)?l.filter(x=>x!==c):[...l,c]).join(','))});
@@ -1746,7 +1789,7 @@ async function import7(){
     saveCats();addWords(list);if(!saveErr)localStorage.setItem('scrab-l7','1');renderCats();if(!ON)showStart()}catch(e){}
 }
 // ---- sauvegarde complète ----
-const BK_KEYS=['scrab-ci','scrab-pr','scrab-ln','scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
+const BK_KEYS=['scrab-per','scrab-hist','scrab-ci','scrab-pr','scrab-ln','scrab-l7','scrab-obj','scrab-src','scrab-vb','scrab-vq','scrab-extra','scrab-w2','scrab-goal','scrab-days','scrab-cats','scrab-cat','scrab-game','scrab-len','scrab-mode','scrab-sbest','scrab-chr'];
 $('b-save').addEventListener('click',async()=>{
   saveLocal();const data={app:'Scrabble KG',version:1,date:new Date().toISOString(),mots:Object.keys(W).length,donnees:{}};
   for(const k of BK_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data.donnees[k]=v}catch(e){}}
